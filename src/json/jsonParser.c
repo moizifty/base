@@ -130,6 +130,23 @@ JSONValue jsonParserTryParseLiteral(str8 jsonStr)
                 }
             }
 
+            if (jsonStr.len && jsonStr.data[0] == 'e')
+            {
+                literal.strRep.len++;
+                jsonStr = Str8Skip(jsonStr, 1);
+
+                if (jsonStr.len && (jsonStr.data[0] == '+' || jsonStr.data[0] == '-'))
+                {
+                    literal.strRep.len++;
+                    jsonStr = Str8Skip(jsonStr, 1);
+                }
+
+                while(jsonStr.len && BASE_ISDIGIT(*jsonStr.data))
+                {
+                    literal.strRep.len++;
+                    jsonStr = Str8Skip(jsonStr, 1);
+                }
+            }
 
             if(F64TryFromStr8(literal.strRep, &literal.asNumber))
             {
