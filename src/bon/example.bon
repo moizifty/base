@@ -1,0 +1,26 @@
+// bon is Base Object Notation
+// similar to JSON
+// you can put comments using '//' same as C style langs
+
+// Like with json you require a top level object, obnjects are done like so
+// you dont put speech marks around the names (like you do in json)
+toplevel:
+{
+    // this is an array
+    somearray:
+    [
+        "test",
+        420, // integer
+        1009.90, // floating
+    ],
+
+    someInt: integer {90},
+    someFloat: float {9012.192},
+
+    // can also do custom types **this feature will probably not be implemented yet**
+    // in the parser these can then be hooked up,
+    // if the parser detects a custom type, it preform type checking on it
+    // else it treats it like a normal object
+    // type checking is based on metagen type info that i emit in my code base
+    customType: vec2i {x: 90, y: 100},
+}

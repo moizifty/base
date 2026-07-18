@@ -30,7 +30,7 @@ void ProgramMain(Str8List *args)
         return;
     }
 
-    Arena *arena = arenaAllocDefault();
+    Arena *arena = arenaAlloc(BASE_GIGABYTES(64));
     
     if (*cleanDeferArg)
     {

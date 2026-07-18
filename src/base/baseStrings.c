@@ -158,7 +158,7 @@ str8 Str8ListNodeJoin(Arena *arena, Str8ListNode *node, Str8ListJoinParams *opti
 
     while (list.last)
     {
-        list.totalBytes += node->val.len;
+        list.totalBytes += list.last->val.len;
         list.len += 1;
         list.last = list.last->next;
     }
