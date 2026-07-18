@@ -150,6 +150,21 @@ str8 Str8ListJoin(Arena *arena, Str8List *l, Str8ListJoinParams *optionals)
 
     return result;
 }
+str8 Str8ListNodeJoin(Arena *arena, Str8ListNode *node, Str8ListJoinParams *optionals)
+{
+    Str8List list = {0};
+    list.first = node;
+    list.last = node;
+
+    while (list.last)
+    {
+        list.totalBytes += node->val.len;
+        list.len += 1;
+        list.last = list.last->next;
+    }
+
+    return Str8ListJoin(arena, &list, optionals);
+}
 ArrayView Str8ListFlattenToArray(Arena *arena, Str8List *l)
 {
     ArrayView view = {0};
@@ -926,9 +941,31 @@ bool F64TryFromStr8(str8 str, f64 *num)
         return false;
     }
 
+    // first 'digit' shouldnt be 'e'
+    if (str.len && (str.data[0] == 'e' || str.data[0] == 'E'))
+    {
+        return false;
+    }
+
+    bool seenE = false;
     for(; i < str.len; i++)
     {
-        if (!BASE_ISDIGIT(str.data[i]) && str.data[i] != '.' && (str.data[i] != 'e' || str.data[i] != 'E'))
+        if (str.data[i] == 'E' || str.data[i] == 'e')
+        {
+            seenE = true;
+            i++;
+            break;
+        }
+        else if (!BASE_ISDIGIT(str.data[i]) && str.data[i] != '.')
+        {
+            return false;
+        }
+    }
+
+    if (seenE)
+    {
+        i64 exp = 0;
+        if (!I64TryFromStr8(Str8SubStr8(str, i, str.len), &exp))
         {
             return false;
         }

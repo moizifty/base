@@ -73,6 +73,7 @@ void Str8ListPushListLast(Arena *arena, Str8List *l, Str8List* a);
 
 u64 Str8ListFindFirst(Str8List *l, str8 needle, StrMatchFlags flags);
 str8 Str8ListJoin(Arena *arena, Str8List *l, Str8ListJoinParams *optionals);
+str8 Str8ListNodeJoin(Arena *arena, Str8ListNode *node, Str8ListJoinParams *optionals);
 ArrayView Str8ListFlattenToArray(Arena *arena, Str8List *l);
 
 // strings

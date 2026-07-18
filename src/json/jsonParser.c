@@ -130,7 +130,7 @@ JSONValue jsonParserTryParseLiteral(str8 jsonStr)
                 }
             }
 
-            if (jsonStr.len && jsonStr.data[0] == 'e')
+            if (jsonStr.len && (jsonStr.data[0] == 'e' || jsonStr.data[0] == 'E'))
             {
                 literal.strRep.len++;
                 jsonStr = Str8Skip(jsonStr, 1);

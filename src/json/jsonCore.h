@@ -25,6 +25,14 @@ typedef struct JSONValueList
     u64 totalSize; 
 }JSONValueList;
 
+typedef struct JSONValuePtrList 
+{ 
+    struct JSONValuePtrListNode *first; 
+    struct JSONValuePtrListNode *last; 
+    u64 len; 
+    u64 totalSize; 
+}JSONValuePtrList;
+
 typedef struct JSONObjMemb JSONObjMemb;
 BASE_CREATE_EFFICIENT_LL_DECLS(JSONObjMembList, JSONObjMemb)
 
@@ -45,6 +53,9 @@ typedef struct JSONValue
 BASE_CREATE_LL_JUST_NODE_DECLS_EX(JSONValueList, JSONValueListNode, JSONValue)
 BASE_CREATE_LL_JUST_LIST_FUNC_DECLS_EX(JSONValueList, JSONValueListNode, JSONValue)
 
+BASE_CREATE_LL_JUST_NODE_DECLS_EX(JSONValuePtrList, JSONValuePtrListNode, JSONValue*)
+BASE_CREATE_LL_JUST_LIST_FUNC_DECLS_EX(JSONValuePtrList, JSONValuePtrListNode, JSONValue*)
+
 typedef struct JSONObjMemb
 {
     str8 name;
@@ -58,6 +69,12 @@ typedef struct JSONObjMemb
 // if its an array, you can do, obj.child.array.9
 // or even obj.child.array.12.name.len.1
 JSONValue *jsonFind(JSONValue *root, str8 path);
+
+// similar to normal jsonFind, but it can get items from within arrays, eg:
+// books.author.names.first
+// books is an array, it will get all authors from all books and names is an array in author
+// it will get all the first names for all the authors
+JSONValuePtrList jsonFindAll(Arena *arena, JSONValue *root, str8 path);
 
 f64 jsonFindNumber(JSONValue *root, str8 path, f64 def);
 str8 jsonFindStr8(JSONValue *root, str8 path, str8 def);
