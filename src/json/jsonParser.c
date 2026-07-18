@@ -1,5 +1,30 @@
 #include "jsonParser.h"
 
+void jsonParserError(str8 src, char *msg, ...)
+{
+    baseEPrintf("{r}JSON Parser Error: ");
+
+    va_list va;
+    va_start(va, msg);
+
+    baseEPrintfV(msg, va);
+
+    va_end(va);
+
+
+    baseEPrintf("Source: \n");
+    baseEPrintf("   | ");
+    for (u64 i = 0; i < src.len; i++)
+    {
+        if (src.data[i] == '\n' || src.data[i] == '\r')
+        {
+            break;
+        }
+
+        basePrintf("{r}%c", src.data[i]);
+    }
+    baseEPrintf("\n");
+}
 JSONValue jsonParserTryParseStringLiteral(str8 jsonStr)
 {
     JSONValue literal = {0};
@@ -234,6 +259,7 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                                 if (str.len && str.data[0] != ',')
                                 {
                                     // error
+                                    jsonParserError(str, "Expected ',' after obj member values\n");
                                     return zeroVal;
                                 }
                                 else
@@ -247,30 +273,33 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                         else
                         {
                             // error
+                            jsonParserError(str, "Invalid obj member value\n");
                             return zeroVal;
                         }
                     }
                     else
                     {
                         // error
+                        jsonParserError(str, "Expected ':' after obj member name\n");
                         return zeroVal;
                     }
                 }
                 else
                 {
                     // error
+                    jsonParserError(str, "Invalid obj member name\n");
                     return zeroVal;
                 }
             }
 
             if (jsonParserMatchNextNonWhitespaceChar(str, '}'))
             {
-                jsonParserAdvance(&str, 1, false, false);
+                jsonParserAdvance(&str, 1, true, true);
                 ret.strRep.len = (u64)(str.data - ret.strRep.data);
             }
             else
             {
-                // error
+                jsonParserError(str, "Expected closing '}' for obj value\n");
                 return zeroVal;
             }
         }break;
@@ -294,7 +323,7 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                     {
                         if (str.len && str.data[0] != ',')
                         {
-                            // error
+                            jsonParserError(str, "Expected closing ',' after array values\n");
                             return zeroVal;
                         }
                         else
@@ -307,7 +336,7 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                 }
                 else
                 {
-                    // error
+                    jsonParserError(str, "Invalid array value\n");
                     return zeroVal;
                 }
 
@@ -315,12 +344,13 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
 
             if (jsonParserMatchNextNonWhitespaceChar(str, ']'))
             {
-                jsonParserAdvance(&str, 1, false, false);
+                jsonParserAdvance(&str, 1, true, true);
                 ret.strRep.len = (u64)(str.data - ret.strRep.data);
             }
             else
             {
                 // error
+                jsonParserError(str, "Expected closing ']' for array value\n");
                 return zeroVal;
             }
         }break;
@@ -345,13 +375,13 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
 
             if (ret.kind == JSON_VALUE_INVALID)
             {
-                // error
+                jsonParserError(str, "Unable to parse literal value.\n");
             }
         }break;
 
         default:
         {
-            // error
+            jsonParserError(str, "Unexpected start of json value\n");
         }break;
     }
 

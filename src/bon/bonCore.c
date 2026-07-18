@@ -1,13 +1,13 @@
-#include "jsonCore.h"
+#include "bonCore.h"
 
-BASE_CREATE_EFFICIENT_LL_DEFS(JSONObjMembList, JSONObjMemb)
-BASE_CREATE_LL_JUST_NODE_DEFS_EX(JSONValueList, JSONValueListNode, JSONValue)
-BASE_CREATE_LL_JUST_LIST_DEFS_EX(JSONValueList, JSONValueListNode, JSONValue)
+BASE_CREATE_EFFICIENT_LL_DEFS(BONObjMembList, BONObjMemb)
+BASE_CREATE_LL_JUST_NODE_DEFS_EX(BONValueList, BONValueListNode, BONValue)
+BASE_CREATE_LL_JUST_LIST_DEFS_EX(BONValueList, BONValueListNode, BONValue)
 
-BASE_CREATE_LL_JUST_NODE_DEFS_EX(JSONValuePtrList, JSONValuePtrListNode, JSONValue*)
-BASE_CREATE_LL_JUST_LIST_DEFS_EX(JSONValuePtrList, JSONValuePtrListNode, JSONValue*)
+BASE_CREATE_LL_JUST_NODE_DEFS_EX(BONValuePtrList, BONValuePtrListNode, BONValue*)
+BASE_CREATE_LL_JUST_LIST_DEFS_EX(BONValuePtrList, BONValuePtrListNode, BONValue*)
 
-JSONValue *jsonFind(JSONValue *root, str8 path)
+BONValue *bonFind(BONValue *root, str8 path)
 {
     ArenaTemp temp = baseTempBegin(null, 0);
     {
@@ -16,12 +16,12 @@ JSONValue *jsonFind(JSONValue *root, str8 path)
         BASE_LIST_FOREACH(Str8ListNode, pathNode, pathSplit)
         {
             u64 subscript = 0;
-            if (U64TryFromStr8(pathNode->val, &subscript) && root->kind == JSON_VALUE_ARRAY)
+            if (U64TryFromStr8(pathNode->val, &subscript) && root->kind == BON_VALUE_ARRAY)
             {
                 if (subscript < root->asArray.len)
                 {
                     u64 i = 0;
-                    BASE_LIST_FOREACH_INDEX(JSONValueListNode, valNode, root->asArray, i)
+                    BASE_LIST_FOREACH_INDEX(BONValueListNode, valNode, root->asArray, i)
                     {
                         if (i == subscript)
                         {
@@ -36,11 +36,11 @@ JSONValue *jsonFind(JSONValue *root, str8 path)
                     return null;
                 }
             }
-            else if (root->kind == JSON_VALUE_OBJ)
+            else if (root->kind == BON_VALUE_OBJ)
             {
                 bool found = false;
                 
-                BASE_LIST_FOREACH(JSONObjMemb, memb, root->asObj)
+                BASE_LIST_FOREACH(BONObjMemb, memb, root->asObj)
                 {
                     if (Str8Equals(memb->name, pathNode->val, 0))
                     {
@@ -69,14 +69,14 @@ JSONValue *jsonFind(JSONValue *root, str8 path)
     return root;
 }
 
-JSONValuePtrList jsonFindAll(Arena *arena, JSONValue *root, str8 path)
+BONValuePtrList bonFindAll(Arena *arena, BONValue *root, str8 path)
 {
-    JSONValuePtrList ret = {0};
+    BONValuePtrList ret = {0};
     
-    JSONValue *regularFind = jsonFind(root, path);
+    BONValue *regularFind = bonFind(root, path);
     if (regularFind != null)
     {
-        JSONValuePtrListPushLast(arena, &ret, regularFind);
+        BONValuePtrListPushLast(arena, &ret, regularFind);
     }
     else
     {
@@ -87,12 +87,12 @@ JSONValuePtrList jsonFindAll(Arena *arena, JSONValue *root, str8 path)
             BASE_LIST_FOREACH(Str8ListNode, pathNode, pathSplit)
             {
                 u64 subscript = 0;
-                if (U64TryFromStr8(pathNode->val, &subscript) && root->kind == JSON_VALUE_ARRAY)
+                if (U64TryFromStr8(pathNode->val, &subscript) && root->kind == BON_VALUE_ARRAY)
                 {
                     if (subscript < root->asArray.len)
                     {
                         u64 i = 0;
-                        BASE_LIST_FOREACH_INDEX(JSONValueListNode, valNode, root->asArray, i)
+                        BASE_LIST_FOREACH_INDEX(BONValueListNode, valNode, root->asArray, i)
                         {
                             if (i == subscript)
                             {
@@ -107,25 +107,25 @@ JSONValuePtrList jsonFindAll(Arena *arena, JSONValue *root, str8 path)
                         return ret;
                     }
                 }
-                else if (root->kind == JSON_VALUE_ARRAY)
+                else if (root->kind == BON_VALUE_ARRAY)
                 {
-                    BASE_LIST_FOREACH(JSONValueListNode, valNode, root->asArray)
+                    BASE_LIST_FOREACH(BONValueListNode, valNode, root->asArray)
                     {
                         str8 remainingJoined = Str8ListNodeJoin(temp.arena, pathNode, &(Str8ListJoinParams){.sep = STR8(".")});
 
-                        JSONValuePtrList f = jsonFindAll(temp.arena, &valNode->val, remainingJoined);
+                        BONValuePtrList f = bonFindAll(temp.arena, &valNode->val, remainingJoined);
 
-                        BASE_LIST_FOREACH(JSONValuePtrListNode, foundVal, f)
+                        BASE_LIST_FOREACH(BONValuePtrListNode, foundVal, f)
                         {
-                            JSONValuePtrListPushLast(arena, &ret, foundVal->val);
+                            BONValuePtrListPushLast(arena, &ret, foundVal->val);
                         }
                     }
                 }
-                else if (root->kind == JSON_VALUE_OBJ)
+                else if (root->kind == BON_VALUE_OBJ)
                 {
                     bool found = false;
                     
-                    BASE_LIST_FOREACH(JSONObjMemb, memb, root->asObj)
+                    BASE_LIST_FOREACH(BONObjMemb, memb, root->asObj)
                     {
                         if (Str8Equals(memb->name, pathNode->val, 0))
                         {
@@ -155,23 +155,34 @@ JSONValuePtrList jsonFindAll(Arena *arena, JSONValue *root, str8 path)
     return ret;
 }
 
-f64 jsonFindNumber(JSONValue *root, str8 path, f64 def)
+f64 bonFindF64(BONValue *root, str8 path, f64 def)
 {
-    JSONValue *val = jsonFind(root, path);
+    BONValue *val = bonFind(root, path);
 
-    if (val != null && val->kind == JSON_VALUE_NUMBER)
+    if (val != null && val->kind == BON_VALUE_FLOATING)
     {
-        return val->asNumber;
+        return val->asF64;
+    }
+
+    return def;
+}
+i64 bonFindI64(BONValue *root, str8 path, i64 def)
+{
+    BONValue *val = bonFind(root, path);
+
+    if (val != null && val->kind == BON_VALUE_INTEGER)
+    {
+        return val->asI64;
     }
 
     return def;
 }
 
-str8 jsonFindStr8(JSONValue *root, str8 path, str8 def)
+str8 bonFindStr8(BONValue *root, str8 path, str8 def)
 {
-    JSONValue *val = jsonFind(root, path);
+    BONValue *val = bonFind(root, path);
 
-    if (val != null && val->kind == JSON_VALUE_STRING)
+    if (val != null && val->kind == BON_VALUE_STRING)
     {
         return val->asStr8;
     }
@@ -179,11 +190,11 @@ str8 jsonFindStr8(JSONValue *root, str8 path, str8 def)
     return def;
 }
 
-bool jsonFindBool(JSONValue *root, str8 path, bool def)
+bool bonFindBool(BONValue *root, str8 path, bool def)
 {
-    JSONValue *val = jsonFind(root, path);
+    BONValue *val = bonFind(root, path);
 
-    if (val != null && val->kind == JSON_VALUE_BOOL)
+    if (val != null && val->kind == BON_VALUE_BOOL)
     {
         return val->asBool;
     }
@@ -191,12 +202,12 @@ bool jsonFindBool(JSONValue *root, str8 path, bool def)
     return def;
 }
 
-JSONValue *jsonArrayIndex(JSONValue *array, u64 index)
+BONValue *jsonArrayIndex(BONValue *array, u64 index)
 {
-    if (array->kind == JSON_VALUE_ARRAY && index < array->asArray.len)
+    if (array->kind == BON_VALUE_ARRAY && index < array->asArray.len)
     {
         u64 i = 0;
-        BASE_LIST_FOREACH_INDEX(JSONValueListNode, val, array->asArray, i)
+        BASE_LIST_FOREACH_INDEX(BONValueListNode, val, array->asArray, i)
         {
             if (i == index)
             {
