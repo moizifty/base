@@ -764,9 +764,21 @@ i64 I64FromStr8(str8 str)
     i64 num = 0;
     if (!BASE_NULL_OR_EMPTY(str))
     {
-        if (str.data[0] == '-') sign = -1;
+        switch (str.data[0])
+        {
+            case '+': 
+            {
+                sign = 1; 
+                str = Str8Skip(str, 1);
+            }break;
+            case '-':
+            {
+                sign = -1; 
+                str = Str8Skip(str, 1);
+            }break;
+        }
 
-        num = (i64)U64FromStr8(Str8Skip(str, sign == -1 ? 1 : 0));
+        num = (i64)U64FromStr8(str);
     }
 
     return num * sign;
@@ -815,6 +827,10 @@ bool I64TryFromStr8(str8 str, i64 *num)
     {
         i += 1;
     }
+    else if (Str8StartsWith(str, STR8_LIT("+"), 0))
+    {
+        i += 1;
+    }
 
     if (Str8StartsWith(str, STR8_LIT("0x"), STR_MATCHFLAGS_CASE_INSENSITIVE))
     {
@@ -841,16 +857,31 @@ bool I64TryFromStr8(str8 str, i64 *num)
 
 f64 F64FromStr8(str8 str)
 {
-    i64 sign = Str8StartsWith(str, STR8("-"), 0) ? -1 : 1;
+    i64 sign = 1;
 
-    str = Str8Skip(str, (sign == -1) ? 1 : 0);
+    switch (str.data[0])
+    {
+        case '+': 
+        {
+            sign = 1; 
+            str = Str8Skip(str, 1);
+        }break;
+        case '-':
+        {
+            sign = -1; 
+            str = Str8Skip(str, 1);
+        }break;
+    }
+
     f64 num = 0;
     f64 tenDecimalPower = 10;
     bool seenDot = false;
+    bool seenDigit = false;
     for (u64 i = 0; i < str.len; i++)
     {
         if (BASE_ISDIGIT(str.data[i]))
         {
+            seenDigit = true;
             if (!seenDot)
             {
                 num = (num * 10) + (u8)baseCharDigitToU8(str.data[i]);
@@ -861,10 +892,16 @@ f64 F64FromStr8(str8 str)
                 tenDecimalPower *= 10;
             }
         }
+        else if (str.data[i] == 'e' && seenDigit)
+        {
+            i64 exp = I64FromStr8(baseStr8(str.data + i + 1, str.len - i - 1));
+            return num * (f64)sign * pow(10.0, (f64)exp);
+        }
         else if (str.data[i] == '.')
         {
             seenDot = true;
         }
+        
     }
 
     return num * (f64)sign;
@@ -878,15 +915,20 @@ bool F64TryFromStr8(str8 str, f64 *num)
     {
         i += 1;
     }
+    else if (Str8StartsWith(str, STR8_LIT("+"), 0))
+    {
+        i += 1;
+    }
 
-    if (Str8CountOccurance(str, STR8("."), 0) > 1)
+    if (Str8CountOccurance(str, STR8("."), 0) > 1 ||
+        Str8CountOccurance(str, STR8("e"), STR_MATCHFLAGS_CASE_INSENSITIVE) > 1)
     {
         return false;
     }
 
     for(; i < str.len; i++)
     {
-        if (!BASE_ISDIGIT(str.data[i]) && str.data[i] != '.')
+        if (!BASE_ISDIGIT(str.data[i]) && str.data[i] != '.' && (str.data[i] != 'e' || str.data[i] != 'E'))
         {
             return false;
         }

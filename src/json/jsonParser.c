@@ -3,11 +3,12 @@
 JSONValue jsonParserTryParseStringLiteral(str8 jsonStr)
 {
     JSONValue literal = {0};
-    if (jsonStr.data[0] == '\"')
+    if (jsonStr.len && jsonStr.data[0] == '\"')
     {
         literal.strRep.data = jsonStr.data;
         jsonStr = Str8Skip(jsonStr, 1);
 
+        bool foundEnd = false;
         while(jsonStr.len)
         {
             if (jsonStr.data[0] == '\\')
@@ -22,14 +23,23 @@ JSONValue jsonParserTryParseStringLiteral(str8 jsonStr)
             }
             else if (jsonStr.data[0] == '\"')
             {
+                foundEnd = true;
                 break;
             }
             jsonStr = Str8Skip(jsonStr, 1);
         }
 
-        literal.kind = JSON_VALUE_STRING;
-        literal.strRep.len = (u64)(jsonStr.data - literal.strRep.data) + 1;
-        literal.asStr8 = Str8SubStr8(literal.strRep, 1, literal.strRep.len - 1);
+        if (foundEnd)
+        {
+            literal.kind = JSON_VALUE_STRING;
+            literal.strRep.len = (u64)(jsonStr.data - literal.strRep.data) + 1;
+            literal.asStr8 = Str8SubStr8(literal.strRep, 1, literal.strRep.len - 1);
+        }
+        else
+        {
+            // error
+            return (JSONValue){0};
+        }
     }
 
 
@@ -38,6 +48,11 @@ JSONValue jsonParserTryParseStringLiteral(str8 jsonStr)
 JSONValue jsonParserTryParseLiteral(str8 jsonStr)
 {
     JSONValue literal = {0};
+
+    if (BASE_NULL_OR_EMPTY(jsonStr))
+    {
+        return literal;
+    }
 
     switch (jsonStr.data[0])
     {
@@ -116,11 +131,13 @@ JSONValue jsonParserTryParseLiteral(str8 jsonStr)
             }
 
 
-            // should really make f64tryfromstr8 allow taking a null;
-            literal.kind = JSON_VALUE_NUMBER;
-            F64TryFromStr8(literal.strRep, &literal.asNumber);
+            if(F64TryFromStr8(literal.strRep, &literal.asNumber))
+            {
+                literal.kind = JSON_VALUE_NUMBER;
+            }
         }break;
     }
+
     return literal;
 }
 void jsonParserSkipWhitespace(str8 *jsonStr)
@@ -132,7 +149,6 @@ void jsonParserSkipWhitespace(str8 *jsonStr)
 }
 bool jsonParserMatchNextNonWhitespaceChar(str8 jsonStr, u32 ch)
 {
-    u32 dummy = 0;
     jsonParserSkipWhitespace(&jsonStr);
     return jsonStr.len && jsonStr.data[0] == ch;
 }
@@ -155,12 +171,12 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
     JSONValue zeroVal = {0};
     JSONValue ret = {0};
 
+    jsonParserSkipWhitespace(&str);
+
     if (BASE_NULL_OR_EMPTY(str))
     {
         return ret;
     }
-
-    jsonParserSkipWhitespace(&str);
 
     switch (str.data[0])
     {
@@ -192,22 +208,30 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
 
                         memb->value = JSONValueFromStr8(arena, str);
                         
-                        jsonParserAdvance(&str, memb->value.strRep.len, true, true);
-
-                        if (str.data[0] != '}')
+                        if (memb->value.kind != JSON_VALUE_INVALID)
                         {
-                            if (str.data[0] != ',')
-                            {
-                                // error
-                                return zeroVal;
-                            }
-                            else
-                            {
-                                jsonParserAdvance(&str, 1, false, false);
-                            }
-                        }
+                            jsonParserAdvance(&str, memb->value.strRep.len, true, true);
 
-                        JSONObjMembListPushNodeLast(&ret.asObj, memb);
+                            if (str.len && str.data[0] != '}')
+                            {
+                                if (str.len && str.data[0] != ',')
+                                {
+                                    // error
+                                    return zeroVal;
+                                }
+                                else
+                                {
+                                    jsonParserAdvance(&str, 1, false, false);
+                                }
+                            }
+
+                            JSONObjMembListPushNodeLast(&ret.asObj, memb);
+                        }
+                        else
+                        {
+                            // error
+                            return zeroVal;
+                        }
                     }
                     else
                     {
@@ -240,7 +264,7 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
             ret.strRep.data = str.data;
             jsonParserAdvance(&str, 1, false, false);
 
-            while (str.len && str.data[0] != ']')
+            while (str.len && !jsonParserMatchNextNonWhitespaceChar(str, ']'))
             {
                 jsonParserSkipWhitespace(&str);
 
@@ -249,9 +273,9 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                 {
                     jsonParserAdvance(&str, value.strRep.len, false, true);
 
-                    if (str.data[0] != ']')
+                    if (str.len && str.data[0] != ']')
                     {
-                        if (str.data[0] != ',')
+                        if (str.len && str.data[0] != ',')
                         {
                             // error
                             return zeroVal;
