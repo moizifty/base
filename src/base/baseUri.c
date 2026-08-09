@@ -29,7 +29,7 @@ bool baseUriIsPCTEncoded(str8 str, u64 index)
 }
 
 // https://datatracker.ietf.org/doc/html/rfc3986
-Uri baseUriParseFromStr8(str8 str)
+Uri UriFromStr8(str8 str)
 {
     Uri ret = {0};
     if (!BASE_ANY(str))
@@ -41,7 +41,11 @@ Uri baseUriParseFromStr8(str8 str)
 
     // parse the scheme:
     // scheme      = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
-    if (BASE_ISALPHA(str.data[0]))
+    if (BASE_ISALPHA(str.data[0])|| 
+        BASE_ISDIGIT(str.data[0]) || 
+        (str.data[0] == '+') || 
+        (str.data[0] == '-') || 
+        (str.data[0] == '.'))
     {
         u64 i = 0;
         while(i < str.len && 
@@ -176,9 +180,9 @@ Uri baseUriParseFromStr8(str8 str)
     return ret;
 }
 
-Uri baseUriParseFromStr8Copy(Arena *arena, str8 str)
+Uri UriFromStr8Copy(Arena *arena, str8 str)
 {
-    Uri uri = baseUriParseFromStr8(str);
+    Uri uri = UriFromStr8(str);
 
     uri.scheme = Str8PushCopy(arena, uri.scheme);
     uri.hier.userinfo = Str8PushCopy(arena, uri.hier.userinfo);

@@ -459,6 +459,52 @@ bool OSPathDelete(str8 path, bool recursive)
     }
 }
 
+bool OSDirectoryCopy(str8 path, str8 dest, bool overwrite, bool recursive)
+{
+    ArenaTemp temp = baseTempBegin(null, 0);
+
+    Str8List files = OSGetFilePaths(temp.arena, path, STR8("*.*"), recursive);
+
+    bool result = true;
+    BASE_LIST_FOREACH(Str8ListNode, fileNode, files)
+    {
+        str8 newPath = Str8ReplaceStr8(temp.arena, fileNode->val, path, dest, STR_MATCHFLAGS_SLASH_INSENSITIVE | STR_MATCHFLAGS_CASE_INSENSITIVE);
+        OSCreateDirectory(Str8ChopPastLastSlash(newPath), true);
+        result = OSPathCopy(fileNode->val, newPath, overwrite, recursive);
+        if (!result)
+        {
+            break;
+        }
+    }
+
+    baseTempEnd(temp);
+    return result;
+}
+bool OSFileCopy(str8 path, str8 dest, bool overwrite)
+{
+    ArenaTemp temp = baseTempBegin(null, 0);
+    str16 path16 = Str16FromFromStr8(temp.arena, path);
+    str16 dest16 = Str16FromFromStr8(temp.arena, dest);
+    bool result = CopyFileW((LPCWSTR)path16.data, (LPCWSTR) dest16.data, !overwrite);
+
+    baseTempEnd(temp);
+
+    return result;
+}
+
+bool OSPathCopy(str8 path, str8 dest, bool overwrite, bool recursive)
+{
+    if (OSPathIsDirectory(path))
+    {
+        return OSDirectoryCopy(path, dest, overwrite, recursive);
+    }
+    else
+    {
+        return OSFileCopy(path, dest, overwrite);
+    }
+}
+
+
 bool OSCreateDirectory(str8 path, bool createIntermediateDirs)
 {
     bool result = true;

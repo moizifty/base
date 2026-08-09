@@ -189,6 +189,7 @@ void OSFileSetAttributesFromPath(str8 path, OSFileAttributeFlags flags);
 U8Array OSFileReadAll(struct Arena *arena, str8 path);
 bool OSFileWriteAll(str8 path, U8Array bytes, bool createLeadingDir, bool overwrite);
 bool OSFileWriteAllStr8(str8 path, str8 str, bool createLeadingDir, bool overwrite);
+bool OSFileCopy(str8 path, str8 dest, bool overwrite);
 
 void OSFileClose(OSHandle handle);
 
@@ -196,10 +197,13 @@ bool OSPathExists(str8 path);
 bool OSPathIsDirectory(str8 path);
 u64 OSGetFileSize(str8 path);
 u64 OSGetFileSizeFromHandle(OSHandle handle);
-str8 OSGetFullPath(struct Arena *arena, str8 path);
+str8 OSGetFull9Path(struct Arena *arena, str8 path);
+bool OSPathCopy(str8 path, str8 dest, bool overwrite, bool recursive);
 
 bool OSFileDelete(str8 path);
 bool OSDirectoryDelete(str8 path, bool recursive);
+bool OSDirectoryCopy(str8 path, str8 dest, bool overwrite, bool recursive);
+
 bool OSPathDelete(str8 path, bool recursive);
 
 bool OSCreateDirectory(str8 path, bool createIntermediateDirs);

@@ -346,6 +346,25 @@ str8 Str8Replace(Arena *arena, str8 str, u8 old, u8 new)
 
     return ret;
 }
+str8 Str8ReplaceStr8(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags flags)
+{
+    u64 foundIndex = Str8FindSubStr8(str, old, 0, flags);
+
+    if (str.len < old.len || foundIndex == str.len)
+    {
+        return Str8PushFmt(arena, "%S", str);
+    }
+
+    u64 newLen = str.len + (new.len - old.len);
+    u8 *data = arenaPushArray(arena, u8, newLen);
+
+    str8 preStr = foundIndex > 0 ? Str8SubStr8(str, 0, foundIndex) : STR8_EMPTY;
+    str8 postStr = foundIndex + old.len < str.len ? Str8SubStr8(str, foundIndex + old.len, str.len) : STR8_EMPTY;
+
+    str8 ret = Str8PushFmt(arena, "%S%S%S", preStr, new, postStr);
+
+    return ret;
+}
 bool Str8StartsWith(str8 str, str8 startsWith, StrMatchFlags flags)
 {
     if(str.len < startsWith.len)

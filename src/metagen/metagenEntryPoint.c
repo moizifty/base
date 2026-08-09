@@ -11,10 +11,14 @@
 
 void ProgramMain(Str8List *args)
 {
+    Arena *arena = arenaAlloc(BASE_GIGABYTES(64));
+
     bool *defersArg = cmdlineBool(STR8_LIT("defers"), false, STR8_LIT("Process defers in all inputs."), CMDLINE_ARG_PRESENCE_OPTIONAL);
     bool *metadataArg = cmdlineBool(STR8_LIT("metadata"), false, STR8_LIT("Process metada in all inputs."), CMDLINE_ARG_PRESENCE_OPTIONAL);
     bool *cleanDeferArg = cmdlineBool(STR8_LIT("clean-defer"), false, STR8_LIT("Clean all generated defer code."), CMDLINE_ARG_PRESENCE_OPTIONAL);
     bool *cleanMetadataArg = cmdlineBool(STR8_LIT("clean-metadata"), false, STR8_LIT("Clean all generated metadata code"), CMDLINE_ARG_PRESENCE_OPTIONAL);
+    str8 *baseFolder = cmdlineStr8(STR8_LIT("base"), STR8_EMPTY, STR8_LIT("Path to base"), CMDLINE_ARG_PRESENCE_REQUIRED);
+
     Str8List *inputArgs = cmdlineTrailing(STR8_LIT("input"));
 
     if (!cmdlineParse(*args))
@@ -29,8 +33,6 @@ void ProgramMain(Str8List *args)
         cmdlineUsage();
         return;
     }
-
-    Arena *arena = arenaAlloc(BASE_GIGABYTES(64));
     
     if (*cleanDeferArg)
     {
@@ -62,19 +64,16 @@ void ProgramMain(Str8List *args)
 
     Str8List paths = metagenFindFilesToProcess(arena, inputArgs->first->val);
 
-    str8 baseFolder = OSGetProgramDirectory(arena);
-    baseFolder = Str8ChopPastLastSlash(Str8ChopPastLastSlash(baseFolder));
-    baseFolder = Str8PushFmt(arena, "%S\\base\\", baseFolder);
-
+    MetagenOutputList metadataOutputs = {0};
     if (*metadataArg)
     {
-        metagenMetadataPass(arena, baseFolder, &paths);
+        metagenMetadataPass(arena, *baseFolder, &paths, &metadataOutputs);
     }
 
     if (*defersArg)
     {
-        metagenSourceEditPass(arena, paths, inputArgs->first->val);
+        metagenSourceEditPass(arena, paths, inputArgs->first->val, metadataOutputs);
     }
 
-    basePrintf("{g}Metagen Finished!");
+    basePrintf("{g}Metagen Finished!\n");
 }

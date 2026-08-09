@@ -1,4 +1,5 @@
 #include "metagen\base\baseHash.h"
+#include "metagen\base\basePath.h"
 #include "metagen\metagenCore.h"
 #include "metagen\os\core\osCore.h"
 
@@ -936,13 +937,12 @@ bool metagenCheckType(Arena *arena, MetagenCStruct *type, MetagenTypeDict *dict)
     return false;
 }
 
-void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
+void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths, MetagenOutputList *allOutputs)
 {
     basePrintf("{g}Beginning Metagen Metadata pass\n");
 
     DateTime currentTime = OSGetLocalTime();
 
-    MetagenOutputList allOutputs = {0};
     MetagenCStructList allIntrospectedStructs = {0};
 
     BASE_LIST_FOREACH(Str8ListNode, pathNode, *inputPaths)
@@ -957,9 +957,9 @@ void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
         CLexerState clex = baseCLexerInitFromFile(arena, path);
         baseCLexerLexWholeBuffer(arena, &clex);
 
+        bool generating = false;
         // 1 2 3 4
         CTok prevTok = {0};
-
         for(u64 i = 0; i < clex.lexedToks.len; i++)
         {
             CTok tok = clex.lexedToks.data[i];
@@ -969,12 +969,15 @@ void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
             {
                 if (Str8Equals(tok.lexeme, gMetagenCmdKindStr8Table[METAGEN_CMD_EMBED_FILE], 0))
                 {
+                    generating = true;
                     metagenHandleEmbedFile(arena, output, remaining);
                 }
                 else if ((Str8Equals(tok.lexeme, gMetagenCmdKindStr8Table[METAGEN_CMD_INTROSPECT], 0) || 
                          (Str8Equals(tok.lexeme, gMetagenCmdKindStr8Table[METAGEN_CMD_INTROSPECT_ENUM], 0))) &&
                          !Str8Equals(prevTok.lexeme, STR8_LIT("define"), 0))
                 {
+                    generating = true;
+
                     bool isEnum = Str8Equals(tok.lexeme, gMetagenCmdKindStr8Table[METAGEN_CMD_INTROSPECT_ENUM], 0);
                     metagenHandleIntrospect(arena, output, remaining, &allIntrospectedStructs, isEnum);
                 }
@@ -983,7 +986,10 @@ void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
             prevTok = tok;
         }
 
-        MetagenOutputListPushNodeLast(&allOutputs, output);
+        if (generating)
+        {
+            MetagenOutputListPushNodeLast(allOutputs, output);
+        }
     }
 
     basePrintf("{g}Checking all introspected structs\n");
@@ -1049,7 +1055,7 @@ void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
     }
     
     basePrintf("{g}Generating output\n");
-    BASE_LIST_FOREACH(MetagenOutput, output, allOutputs)
+    BASE_LIST_FOREACH(MetagenOutput, output, *allOutputs)
     {
         if (BASE_ANY(output->header.embeds) || 
             BASE_ANY(output->header.defines) ||
@@ -1117,7 +1123,7 @@ void metagenMetadataPass(Arena *arena, str8 baseFolder, Str8List *inputPaths)
 
     if (BASE_ANY(gMetagenTypeDict))
     {
-        str8 commonMetagenPath = Str8PushFmt(arena, "%S\\baseMetagenCommon.gen.h", baseFolder);
+        str8 commonMetagenPath = Str8PushFmt(arena, "%S\\base\\baseMetagenCommon.gen.h", baseFolder);
         OSHandle outputFile = OSFileOpen(commonMetagenPath, false, OS_FILEACCESS_WRITE, OS_FILECREATION_CREATE_OVERRITE);
         OSFileWriteFmt(outputFile, "/**********************************************************************/\n");
         OSFileWriteFmt(outputFile, "// GENERATED FILE\n");
@@ -1482,6 +1488,29 @@ bool metagenParseScope(Arena *arena, MetagenOutput *file, Str8List *output, CLex
             {
                 bracketsSeen--;
             }
+            else if (clex->tok.kind == '#')
+            {
+                if (Str8Equals(metagenPeekNextNonWhitespaceTok(clex).lexeme, STR8("if"), 0) || 
+                    Str8Equals(metagenPeekNextNonWhitespaceTok(clex).lexeme, STR8("else"), 0))
+                {
+                    Str8ListPushLastFmt(arena, output, "%S", clex->tok.lexeme);
+                    metagenGetNextNonWhitespaceTok(arena, output, clex, true);
+
+                    Str8ListPushLastFmt(arena, output, "%S", clex->tok.lexeme);
+                    metagenGetNextNonWhitespaceTok(arena, output, clex, true);
+
+                    continue;
+                }
+                else if (Str8Equals(metagenPeekNextNonWhitespaceTok(clex).lexeme, STR8("error"), 0))
+                {
+                    Str8ListPushLastFmt(arena, output, "%S", clex->tok.lexeme);
+
+                    while (!Str8Contains(baseCLexerNext(clex).lexeme, STR8("\n"), 0))
+                    {
+                        Str8ListPushLastFmt(arena, output, "%S", clex->tok.lexeme);
+                    }
+                }
+            }
             else if (Str8Equals(clex->tok.lexeme, gMetagenCmdKindStr8Table[METAGEN_CMD_DEFER], 0))
             {
                 MetagenDefer defer = metagenParseDefer(arena, file, output, clex, &scope);
@@ -1622,7 +1651,7 @@ OUTER_LOOP_END:
 
     return modified;
 }
-void metagenSourceEditPass(Arena *arena, Str8List sourcePaths, str8 input)
+void metagenSourceEditPass(Arena *arena, Str8List sourcePaths, str8 input, MetagenOutputList metadataPassOutputs)
 {
     basePrintf("{g}Starting defers pass\n");
 
@@ -1639,39 +1668,47 @@ void metagenSourceEditPass(Arena *arena, Str8List sourcePaths, str8 input)
         output.inputPath = inputPath->val;
         output.impl.path = Str8PushFmt(arena, "%S/%S", METAGEN_DEFER_TEMP_FOLDER_NAME, Str8ChopBefore(inputPath->val, input, STR_MATCHFLAGS_CASE_INSENSITIVE | STR_MATCHFLAGS_SLASH_INSENSITIVE));
 
-        bool foundDefer = false;
+        bool edited = false;
         while (clex.tok.kind != CTOK_END_INPUT)
         {
-            if (clex.tok.kind == '#' && Str8Equals(baseCLexerPeek(&clex).lexeme, STR8("include"), 0))
+            if (clex.tok.kind == '#')
             {
-                Str8ListPushLastFmt(arena, &output.impl.includes, "%S", clex.tok.lexeme);
+                if (Str8Equals(baseCLexerPeek(&clex).lexeme, STR8("include"), 0))
+                {
+                    Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
 
-                metagenGetNextNonWhitespaceTok(arena, &output.impl.includes, &clex, true);
-                
-                Str8ListPushLastFmt(arena, &output.impl.includes, "%S", clex.tok.lexeme);
+                    while (clex.tok.kind != CTOK_END_INPUT && !Str8Contains(baseCLexerNext(&clex).lexeme, STR8("\n"), 0))
+                    {
+                        Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
+                    }
+                }
+                else if (Str8Equals(metagenPeekNextNonWhitespaceTok(&clex).lexeme, STR8("error"), 0))
+                {
+                    Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
 
-                metagenGetNextNonWhitespaceTok(arena, &output.impl.includes, &clex, true);
-
-                Str8ListPushLastFmt(arena, &output.impl.includes, "%S", clex.tok.lexeme);
-
-                metagenGetNextNonWhitespaceTok(arena, &output.impl.includes, &clex, true);
-
-                continue;
+                    while (clex.tok.kind != CTOK_END_INPUT &&!Str8Contains(baseCLexerNext(&clex).lexeme, STR8("\n"), 0))
+                    {
+                        Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
+                    }
+                }
             }
             else if (clex.tok.kind == '{')
             {
                 if(metagenParseScope(arena, &output, &output.impl.raw, &clex, &(MetagenScope){.nestLevel = 0}, METAGEN_SCOPE_OWNER_OTHER))
                 {
-                    foundDefer = true;
+                    edited = true;
                 }
                 continue;
             }
 
-            Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
-            baseCLexerNext(&clex);
+            if (clex.tok.kind != CTOK_END_INPUT)
+            {
+                Str8ListPushLastFmt(arena, &output.impl.raw, "%S", clex.tok.lexeme);
+                baseCLexerNext(&clex);
+            }
         }
 
-        if (foundDefer)
+        if (edited)
         {
             if (BASE_ANY(output.impl.raw))
             {
@@ -1686,6 +1723,24 @@ void metagenSourceEditPass(Arena *arena, Str8List sourcePaths, str8 input)
                 // so ge tht index of the last include
 
                 OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.includes, null));
+
+                BASE_LIST_FOREACH(MetagenOutput, metadataPassOutput, metadataPassOutputs)
+                {
+                    if(Str8Equals(metadataPassOutput->inputPath, output.inputPath, STR_MATCHFLAGS_CASE_INSENSITIVE | STR_MATCHFLAGS_SLASH_INSENSITIVE))
+                    {
+                        Path p = pathFromStr8(arena, metadataPassOutput->header.path);
+                        
+                        OSFileWriteFmt(outputFile, "#include \"%S.%S\"\n", p.filename, p.extention);
+
+                        p = pathFromStr8(arena, metadataPassOutput->impl.path);
+
+                        OSFileWriteFmt(outputFile, "#include \"%S.%S\"\n", p.filename, p.extention);
+
+                        break;
+                    }
+                }
+
+
                 OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.funcs, null));
                 OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.raw, null));
 
@@ -1696,7 +1751,29 @@ void metagenSourceEditPass(Arena *arena, Str8List sourcePaths, str8 input)
         }
         else
         {
-            OSFileWriteAll(output.impl.path, OSFileReadAll(arena, output.inputPath), true, true);
+            OSHandle outputFile = OSFileOpen(output.impl.path, true, OS_FILEACCESS_WRITE, OS_FILECREATION_CREATE_OVERRITE);
+
+            OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.includes, null));
+            BASE_LIST_FOREACH(MetagenOutput, metadataPassOutput, metadataPassOutputs)
+            {
+                if(Str8Equals(metadataPassOutput->inputPath, output.inputPath, STR_MATCHFLAGS_CASE_INSENSITIVE | STR_MATCHFLAGS_SLASH_INSENSITIVE))
+                {
+                    Path p = pathFromStr8(arena, metadataPassOutput->header.path);
+                    
+                    OSFileWriteFmt(outputFile, "#include \"%S.%S\"\n", p.filename, p.extention);
+
+                    p = pathFromStr8(arena, metadataPassOutput->impl.path);
+
+                    OSFileWriteFmt(outputFile, "#include \"%S.%S\"\n", p.filename, p.extention);
+
+                    break;
+                }
+            }
+            
+            OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.funcs, null));
+            OSFileWriteStr8(outputFile, Str8ListJoin(arena, &output.impl.raw, null));
+
+            OSFileClose(outputFile);
         }
 
         OSFileSetAttributesFromPath(output.impl.path, OS_FILEATTR_READONLY);

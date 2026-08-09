@@ -98,9 +98,9 @@ Str8List *cmdlineStr8List(str8 name, Str8List def, str8 help, CmdlineArgPresence
     CmdlineArgDef *nextDef = gBaseCmdlineArgDefs.data + gBaseCmdlineArgDefs.len++;
     nextDef->name = name;
     nextDef->defValue._union.asStr8list = def;
-    nextDef->defValue.kind = CMDLINE_ARG_I64;
+    nextDef->defValue.kind = CMDLINE_ARG_STR8LIST;
     nextDef->value._union.asStr8list = def;
-    nextDef->value.kind = CMDLINE_ARG_I64;
+    nextDef->value.kind = CMDLINE_ARG_STR8LIST;
     nextDef->presence = presence;
     nextDef->passed = false;
     nextDef->help = help;
@@ -112,7 +112,7 @@ void cmdlineStr8ListVar(Str8List *arg, str8 name, Str8List def, str8 help, Cmdli
     CmdlineArgDef *nextDef = gBaseCmdlineArgDefs.data + gBaseCmdlineArgDefs.len++;
     nextDef->name = name;
     nextDef->defValue._union.asStr8list = def;
-    nextDef->defValue.kind = CMDLINE_ARG_I64;
+    nextDef->defValue.kind = CMDLINE_ARG_STR8LIST;
     nextDef->value._union.asRef = arg;
     nextDef->value.kind = CMDLINE_ARG_REF;
     nextDef->presence = presence;

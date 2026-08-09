@@ -23,7 +23,7 @@ typedef struct Uri
     str8 fragment;
 }Uri;
 
-Uri baseUriParseFromStr8(str8 str);
-Uri baseUriParseFromStr8Copy(Arena *arena, str8 str);
+Uri UriFromStr8(str8 str);
+Uri UriFromStr8Copy(Arena *arena, str8 str);
 
 #endif

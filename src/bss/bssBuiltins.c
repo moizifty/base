@@ -312,3 +312,59 @@ BSS_BUILTIN_FUNCTION_DEF(Pathexists)
 
     return value;
 }
+
+// copypath(path, dest, overwrite, recursive)
+BSS_BUILTIN_FUNCTION_DEF(Copypath)
+{
+    BssValue *value = BSS_VALUE_VOID_VALUE;
+    
+    if (expr->call.args.len == 4)
+    {
+        BssAstExpr *pathArg = expr->call.args.first;
+        BssAstExpr *destArg = expr->call.args.first->next;
+        BssAstExpr *overwriteArg = expr->call.args.first->next->next;
+        BssAstExpr *recursiveArg = expr->call.args.first->next->next->next;
+
+        BssValue *pathValue = bssInterpreterInterpExpr(interp, scopeArena, pathArg);
+        BssValue *destValue = bssInterpreterInterpExpr(interp, scopeArena, destArg);
+        BssValue *overwriteValue = bssInterpreterInterpExpr(interp, scopeArena, overwriteArg);
+        BssValue *recursiveValue = bssInterpreterInterpExpr(interp, scopeArena, recursiveArg);
+
+        if (pathValue == BSS_VALUE_ZERO ||
+            pathValue->kind != BSS_VALUE_STRING)
+        {
+            bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires first arg of type string");
+            
+            return value;
+        }
+
+        if (destValue == BSS_VALUE_ZERO ||
+            destValue->kind != BSS_VALUE_STRING)
+        {
+            bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires second arg of type string");
+            return value;
+        }
+
+        if (overwriteValue == BSS_VALUE_ZERO ||
+            overwriteValue->kind != BSS_VALUE_BOOL)
+        {
+            bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires third arg of type bool");
+            return value;
+        }
+
+        if (recursiveValue == BSS_VALUE_ZERO ||
+            recursiveValue->kind != BSS_VALUE_BOOL)
+        {
+            bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires fourth arg of type bool");
+            return value;
+        }
+
+        value = bssAllocValueBool(scopeArena, OSPathCopy(pathValue->str, destValue->str, overwriteValue->num, recursiveValue->num));
+    }
+    else
+    {
+        bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires 4 arguements");
+    }
+
+    return value;
+}
