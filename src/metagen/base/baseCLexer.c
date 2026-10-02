@@ -399,7 +399,8 @@ LEX_START:
             if(isalnum(lexerState->ch) || lexerState->ch == '_')
             {
                 u8 nxtchar = baseCLexerPeekCharEx(lexerState, tokLen);
-                while(isalnum(nxtchar) || nxtchar == '_')
+                while((lexerState->currLocInBuffer + tokLen) < (lexerState->buffer.data + lexerState->buffer.len) &&
+                      isalnum(nxtchar) || nxtchar == '_')
                 {
                     tokLen++;
                     nxtchar = baseCLexerPeekCharEx(lexerState, tokLen);

@@ -33,16 +33,13 @@ typedef struct MetagenOutput
         Str8List tables;
         Str8List defines;
         Str8List embeds;
-        Str8List funcs;
         str8 path;
     }header;
 
     struct
     {
-        Str8List includes;
         Str8List tables;
         Str8List embeds;
-        Str8List funcs;
         Str8List raw;
         str8 path;
     }impl;

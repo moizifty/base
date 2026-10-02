@@ -504,7 +504,6 @@ bool OSPathCopy(str8 path, str8 dest, bool overwrite, bool recursive)
     }
 }
 
-
 bool OSCreateDirectory(str8 path, bool createIntermediateDirs)
 {
     bool result = true;

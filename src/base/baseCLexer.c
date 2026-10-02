@@ -241,7 +241,7 @@ LEX_START:
             }
 
             tok.pos.col = lexerState->col;
-            tok.pos.line = lexerState->line;
+            tok.pos.line = Str8Contains(tok.lexeme, STR8("\n"), 0) ? lexerState->line - 1: lexerState->line; // newline tok should have line pos as the old line
             tok.kind = CTOK_WHITESPACE;
             return tok;
         }
@@ -261,6 +261,23 @@ LEX_START:
         while(lexerState->currLocInBuffer <= (lexerState->buffer.data + lexerState->buffer.len) 
               && (lexerState->ch != '\n' || lexerState->ch == '\0' ))
         {
+            baseCLexerAdvanceChar(lexerState);
+        }
+
+        goto LEX_START;
+    }
+    /**/
+    else if(lexerState->ch == '/' && baseCLexerPeekChar(lexerState) == '*')
+    {
+        while(lexerState->currLocInBuffer <= (lexerState->buffer.data + lexerState->buffer.len))
+        {
+            if (lexerState->ch == '*' && baseCLexerPeekChar(lexerState) == '/')
+            {
+                baseCLexerAdvanceChar(lexerState);
+                baseCLexerAdvanceChar(lexerState);
+
+                break;
+            }
             baseCLexerAdvanceChar(lexerState);
         }
 
@@ -399,7 +416,8 @@ LEX_START:
             if(isalnum(lexerState->ch) || lexerState->ch == '_')
             {
                 u8 nxtchar = baseCLexerPeekCharEx(lexerState, tokLen);
-                while(isalnum(nxtchar) || nxtchar == '_')
+                while((lexerState->currLocInBuffer + tokLen) < (lexerState->buffer.data + lexerState->buffer.len) &&
+                      isalnum(nxtchar) || nxtchar == '_')
                 {
                     tokLen++;
                     nxtchar = baseCLexerPeekCharEx(lexerState, tokLen);

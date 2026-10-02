@@ -12,6 +12,7 @@
 // General
 
 #define BASE_OFFSETOF(s, memb) ((u64)(&(((s *)0)->memb)))
+#define BASE_MEMBER_SIZEOF(T, m) sizeof(((T*)0)->m)
 #define BASE_ALIGNOF(T) (_Alignof(T))
 #define BASE_BYTES(NUM) ((u64)(NUM))
 #define BASE_KILOBYTES(NUM) ((u64)(BASE_BYTES(NUM)) * 1024u)

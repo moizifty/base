@@ -16,29 +16,30 @@
 #define basePrintStruct(T, S) basePrintStructEx(&(S), (g##T##StructInfo))
 #define ANY(T, S)  ((Any){.data = &(S), .info = g##T##StructInfo})
 
-typedef enum MetagenTypeKind
+typedef enum TypeKind
 {
-    METAGEN_TYPE_u8,
-    METAGEN_TYPE_u16,
-    METAGEN_TYPE_u32,
-    METAGEN_TYPE_u64,
-    METAGEN_TYPE_i8,
-    METAGEN_TYPE_i16,
-    METAGEN_TYPE_i32,
-    METAGEN_TYPE_i64,
-    METAGEN_TYPE_f32,
-    METAGEN_TYPE_f64,
-    METAGEN_TYPE_str8,
-    METAGEN_TYPE_str16,
-    METAGEN_TYPE_bool,
-    METAGEN_TYPE_void,
-    METAGEN_TYPE_CUSTOM_BEGIN
-}MetagenTypeKind;
+    TYPE_u8 = 0,
+    TYPE_u16,
+    TYPE_u32,
+    TYPE_u64,
+    TYPE_i8,
+    TYPE_i16,
+    TYPE_i32,
+    TYPE_i64,
+    TYPE_f32,
+    TYPE_f64,
+    TYPE_str8,
+    TYPE_Str8List,
+    TYPE_str16,
+    TYPE_bool,
+    TYPE_void,
+    TYPE_CUSTOM_BEGIN
+}TypeKind;
 
-typedef struct MetagenStructMemb
+typedef struct StructTypeMemb
 {
     str8 name;
-    MetagenTypeKind type;
+    TypeKind type;
 
     u64 size;
     u64 offset;
@@ -47,28 +48,28 @@ typedef struct MetagenStructMemb
 
     u64 arrayLen;
     str8 note;
-}MetagenStructMemb;
+}StructTypeMemb;
 
-BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(MetagenStructMembArray, MetagenStructMemb)
+BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(StructTypeMembArray, StructTypeMemb)
 
-typedef struct MetagenStruct
+typedef struct StructType
 {
     str8 name;
-    MetagenTypeKind typeid;
+    TypeKind typeid;
 
     u64 size;
     u64 align;
-    MetagenStructMembArray *membs;
-}MetagenStruct;
+    StructTypeMembArray *membs;
+}StructType;
 
 typedef struct Any
 {
     void *data;
-    MetagenStruct info;
+    StructType info;
 }Any;
 
 typedef struct Str8List Str8List;
-str8 StructToStr8(Arena *arena, Any any);
+str8 Str8PushFromAny(Arena *arena, Any any);
 #include "base/baseMetagenCommon.gen.h"
 
 #endif

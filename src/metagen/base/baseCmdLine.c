@@ -324,13 +324,13 @@ void cmdlineUsage(void)
     baseTempEnd(temp);
 }
 
-bool cmdlineStructEx(void *s, MetagenStructMembArray membs)
+bool cmdlineStructEx(void *s, StructTypeMembArray membs)
 {
     ArenaTemp temp = baseTempBegin(null, 0);
     {
         for(u64 i = 0; i < membs.len; i++)
         {
-            MetagenStructMemb memb = membs.data[i];
+            StructTypeMemb memb = membs.data[i];
             if (Str8StartsWith(memb.note, STR8("@cmdline "), 0))
             {
                 str8 desc = Str8ChopBefore(memb.note, STR8("@cmdline "), 0);
@@ -350,17 +350,17 @@ bool cmdlineStructEx(void *s, MetagenStructMembArray membs)
 
                     switch (memb.type)
                     {
-                        case METAGEN_TYPE_i64:
+                        case TYPE_i64:
                         {
                             cmdlineI64Var((i64*)(((u8*)s) + memb.offset), name, I64FromStr8(defVal), helpVal, 0);
                         }break;
 
-                        case METAGEN_TYPE_bool:
+                        case TYPE_bool:
                         {
                             cmdlineBoolVar((bool*)(((u8*)s) + memb.offset), name, false, helpVal, 0);
                         }break;
 
-                        case METAGEN_TYPE_str8:
+                        case TYPE_str8:
                         {
                             cmdlineStr8Var((str8*)(((u8*)s) + memb.offset), name, defVal, helpVal, 0);
                         }break;

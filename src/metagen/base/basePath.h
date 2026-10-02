@@ -14,6 +14,6 @@ typedef struct Path
     str8 extention;
 }Path;
 
-Path pathFromStr8(Arena *arena, str8 path);
+Path PathPushFromStr8(Arena *arena, str8 path);
 
 #endif

@@ -70,10 +70,13 @@ void ProgramMain(Str8List *args)
         metagenMetadataPass(arena, *baseFolder, &paths, &metadataOutputs);
     }
 
+    // the metadata stage will generate more files
+    paths = metagenFindFilesToProcess(arena, inputArgs->first->val);
     if (*defersArg)
     {
         metagenSourceEditPass(arena, paths, inputArgs->first->val, metadataOutputs);
     }
 
     basePrintf("{g}Metagen Finished!\n");
+    getchar();
 }

@@ -59,6 +59,6 @@ Str8List *cmdlineStr8List(str8 name, Str8List def, str8 help, CmdlineArgPresence
 void cmdlineStr8ListVar(Str8List *arg, str8 name, Str8List def, str8 help, CmdlineArgPresenceKind presence);
 Str8List *cmdlineTrailing(str8 help);
 bool cmdlineParse(Str8List cmdline);
-bool cmdlineStructEx(void *s, MetagenStructMembArray membs);
+bool cmdlineStructEx(void *s, StructTypeMembArray membs);
 void cmdlineUsage(void);
 #endif

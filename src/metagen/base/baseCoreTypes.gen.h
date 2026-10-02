@@ -8,5 +8,5 @@
 
 #include "base/baseMetagenCommon.gen.h"
 
-extern MetagenStructMembArray gDateTimeMembDefsTable;
-extern MetagenStruct gDateTimeStructInfo;
+extern StructTypeMembArray gDateTimeMembDefsTable;
+extern StructType gDateTimeStructInfo;

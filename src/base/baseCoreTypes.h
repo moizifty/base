@@ -20,11 +20,11 @@
 #endif
 
 #define global extern
-#if COMPILER_MSVC
+#if OS_WIN32 == 1
 #pragma section(".ronly", read)
 #pragma comment(linker, "/SECTION:.ronly,R")
 #define readonly __declspec(allocate(".ronly"))
-#elif OS_LINUX
+#elif OS_LINUX == 1
 #define readonly __attribute__((section(".ronly"), used))
 #else 
 #error readonly needs to be defined for the platform

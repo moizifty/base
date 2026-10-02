@@ -1,6 +1,6 @@
 #include "basePath.h"
 
-Path pathFromStr8(Arena *arena, str8 path)
+Path PathPushFromStr8(Arena *arena, str8 path)
 {
     Path p = {.path = path};
 

@@ -358,7 +358,6 @@ BSS_BUILTIN_FUNCTION_DEF(Copypath)
             bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires fourth arg of type bool");
             return value;
         }
-
         value = bssAllocValueBool(scopeArena, OSPathCopy(pathValue->str, destValue->str, overwriteValue->num, recursiveValue->num));
     }
     else

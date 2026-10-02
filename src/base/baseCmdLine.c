@@ -326,19 +326,19 @@ void cmdlineUsage(void)
     baseTempEnd(temp);
 }
 
-bool cmdlineStructEx(void *s, MetagenStructMembArray membs)
+bool cmdlineStructEx(void *s, StructTypeMembArray membs)
 {
     ArenaTemp temp = baseTempBegin(null, 0);
     {
         for(u64 i = 0; i < membs.len; i++)
         {
-            MetagenStructMemb memb = membs.data[i];
+            StructTypeMemb memb = membs.data[i];
             if (Str8StartsWith(memb.note, STR8("@cmdline "), 0))
             {
                 str8 desc = Str8ChopBefore(memb.note, STR8("@cmdline "), 0);
                 Str8List descParts = Str8Split(temp.arena, desc, STR8(", "), 0, STR_SPLITFLAGS_DISCARD_EMPTY | STR_SPLITFLAGS_NO_COPY);
 
-                if (descParts.len != 3)
+                if (descParts.len < 3)
                 {
                     baseEPrintf("{r}Failed to parse commandline args. Invalid note '%S' on member '%S'\n", memb.note, memb.name);
                     baseTempEnd(temp);
@@ -349,22 +349,30 @@ bool cmdlineStructEx(void *s, MetagenStructMembArray membs)
                     str8 name = descParts.first->val;
                     str8 defVal = descParts.first->next->val;
                     str8 helpVal = descParts.first->next->next->val;
+                    str8 presence = descParts.first->next->next->next ? descParts.first->next->next->next->val : STR8_EMPTY;
+
+                    CmdlineArgPresenceKind presenceKind = Str8Equals(presence, STR8("required"), STR_MATCHFLAGS_CASE_INSENSITIVE) ? CMDLINE_ARG_PRESENCE_REQUIRED : 0;
 
                     switch (memb.type)
                     {
-                        case METAGEN_TYPE_i64:
+                        case TYPE_i64:
                         {
-                            cmdlineI64Var((i64*)(((u8*)s) + memb.offset), name, I64FromStr8(defVal), helpVal, 0);
+                            cmdlineI64Var((i64*)(((u8*)s) + memb.offset), name, I64FromStr8(defVal), helpVal, presenceKind);
                         }break;
 
-                        case METAGEN_TYPE_bool:
+                        case TYPE_bool:
                         {
-                            cmdlineBoolVar((bool*)(((u8*)s) + memb.offset), name, false, helpVal, 0);
+                            cmdlineBoolVar((bool*)(((u8*)s) + memb.offset), name, false, helpVal, presenceKind);
                         }break;
 
-                        case METAGEN_TYPE_str8:
+                        case TYPE_str8:
                         {
-                            cmdlineStr8Var((str8*)(((u8*)s) + memb.offset), name, defVal, helpVal, 0);
+                            cmdlineStr8Var((str8*)(((u8*)s) + memb.offset), name, defVal, helpVal, presenceKind);
+                        }break;
+
+                        case TYPE_Str8List:
+                        {
+                            cmdlineStr8ListVar((Str8List*)(((u8*)s) + memb.offset), name, (Str8List){0}, helpVal, presenceKind);
                         }break;
 
                         default:

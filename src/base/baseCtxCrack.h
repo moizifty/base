@@ -4,9 +4,35 @@
 ////////////////////////////////
 //~ rjf: MSVC Extraction
 
-#if defined(_MSC_VER)
+#if defined(__clang__)
 
-# define COMPILER_MSVC 1
+# define COMPILER_CLANG 1
+
+# if defined(__APPLE__) && defined(__MACH__)
+#  define OS_MAC 1
+# elif defined(__gnu_linux__)
+#  define OS_LINUX 1
+# elif defined(_WIN32)
+#  define OS_WIN32 1
+# else
+#  error __clang__ is defined, but one of {__APPLE__, __gnu_linux__} is not. This setup is not supported.
+# endif
+
+# if defined(__amd64__) || defined(__amd64) || defined(__x86_64__) || defined(__x86_64)
+#  define ARCH_X64 1
+# elif defined(i386) || defined(__i386) || defined(__i386__)
+#  define ARCH_X86 1
+# elif defined(__aarch64__)
+#  define ARCH_ARM64 1
+# elif defined(__arm__)
+#  define ARCH_ARM32 1
+# else
+#  error Target architecture is not supported. __clang__ is defined, but one of {__amd64__, __amd64, __x86_64__, __x86_64, i386, __i386, __i386__, __aarch64__, __arm__} is not.
+# endif
+
+#elif defined(_MSC_VER)
+
+#define COMPILER_MSVC 1
 
 # if defined(_WIN32)
 #  define OS_WIN32 1
@@ -49,33 +75,8 @@
 ////////////////////////////////
 //~ rjf: Clang Extraction
 
-#elif defined(__clang__)
-
-# define COMPILER_CLANG 1
-
-# if defined(__APPLE__) && defined(__MACH__)
-#  define OS_MAC 1
-# elif defined(__gnu_linux__)
-#  define OS_LINUX 1
-# else
-#  error __clang__ is defined, but one of {__APPLE__, __gnu_linux__} is not. This setup is not supported.
-# endif
-
-# if defined(__amd64__) || defined(__amd64) || defined(__x86_64__) || defined(__x86_64)
-#  define ARCH_X64 1
-# elif defined(i386) || defined(__i386) || defined(__i386__)
-#  define ARCH_X86 1
-# elif defined(__aarch64__)
-#  define ARCH_ARM64 1
-# elif defined(__arm__)
-#  define ARCH_ARM32 1
-# else
-#  error Target architecture is not supported. __clang__ is defined, but one of {__amd64__, __amd64, __x86_64__, __x86_64, i386, __i386, __i386__, __aarch64__, __arm__} is not.
-# endif
-
 ////////////////////////////////
 //~ rjf: GCC Extraction
-
 #elif defined(__GNUC__) || defined(__GNUG__)
 
 # define COMPILER_GCC 1

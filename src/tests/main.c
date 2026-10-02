@@ -65,8 +65,8 @@ void ProgramMain(CmdLineHashMap *cmdline)
 	return;
 	OSNetAddrList localIps = OSNetGetLocalIpAddress(generalArena, OS_NET_ADDR_EITHER);
 
-	Path p = pathFromStr8(generalArena, STR8_LIT("examples/moi/i/test.txt"));
-	Path d = pathFromStr8(generalArena, STR8_LIT("c:/examples/moi/i/test.txt"));
+	Path p = PathPushFromStr8(generalArena, STR8_LIT("examples/moi/i/test.txt"));
+	Path d = PathPushFromStr8(generalArena, STR8_LIT("c:/examples/moi/i/test.txt"));
 
 	BASE_LIST_FOREACH(OSNetAddr, node, localIps)
 	{

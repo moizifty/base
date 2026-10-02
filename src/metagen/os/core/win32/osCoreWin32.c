@@ -391,6 +391,8 @@ bool OSDirectoryDelete(str8 path, bool recursive)
     }
 
     str16 widePath = Str16FromFromStr8(temp.arena, path);
+
+    SetFileAttributesW((LPCWSTR)widePath.data, FILE_ATTRIBUTE_NORMAL);
     result = result && RemoveDirectoryW((LPCWSTR)widePath.data);
 
     baseTempEnd(temp);
