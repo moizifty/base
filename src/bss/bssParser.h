@@ -2,7 +2,7 @@
 #define BSS_PARSER_H
 
 #include "bssCore.h"
-#include "bssAst.h"
+#include "bssAST.h"
 
 #define BSS_PARSER_MATCH(KIND)   ((BSS_PARSER_CURR_TOK).kind == (KIND))
 #define BSS_PARSER_CURR_TOK (interp->lexer->tokArray.data[interp->lexer->currTokIndex])

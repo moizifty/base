@@ -38,7 +38,7 @@ void cmdlineI64Var(i64 *arg, str8 name, i64 def, str8 help, CmdlineArgPresenceKi
     nextDef->presence = presence;
     nextDef->passed = false;
     nextDef->help = help;
-
+    
     *arg = def;
 }
 bool *cmdlineBool(str8 name, bool def, str8 help, CmdlineArgPresenceKind presence)
@@ -66,6 +66,8 @@ void cmdlineBoolVar(bool *arg, str8 name, bool def, str8 help, CmdlineArgPresenc
     nextDef->presence = presence;
     nextDef->passed = false;
     nextDef->help = help;
+
+    *arg = def;
 }
 str8 *cmdlineStr8(str8 name, str8 def, str8 help, CmdlineArgPresenceKind presence)
 {
@@ -92,6 +94,8 @@ void cmdlineStr8Var(str8 *arg, str8 name, str8 def, str8 help, CmdlineArgPresenc
     nextDef->presence = presence;
     nextDef->passed = false;
     nextDef->help = help;
+
+    *arg = def;
 }
 Str8List *cmdlineStr8List(str8 name, Str8List def, str8 help, CmdlineArgPresenceKind presence)
 {
@@ -118,6 +122,8 @@ void cmdlineStr8ListVar(Str8List *arg, str8 name, Str8List def, str8 help, Cmdli
     nextDef->presence = presence;
     nextDef->passed = false;
     nextDef->help = help;
+
+    *arg = def;
 }
 bool cmdlineParse(Str8List cmdline)
 {
@@ -353,7 +359,7 @@ bool cmdlineStructEx(void *s, StructTypeMembArray membs)
 
                     CmdlineArgPresenceKind presenceKind = Str8Equals(presence, STR8("required"), STR_MATCHFLAGS_CASE_INSENSITIVE) ? CMDLINE_ARG_PRESENCE_REQUIRED : 0;
 
-                    switch (memb.type)
+                    switch (memb.type->kind)
                     {
                         case TYPE_i64:
                         {

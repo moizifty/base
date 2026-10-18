@@ -6,6 +6,7 @@
 #include "base/baseMemory.h"
 #include "base/baseThreads.h"
 
+metagen_introspect()
 typedef struct Path
 {
     Str8List directories;

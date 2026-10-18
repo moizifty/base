@@ -4,7 +4,7 @@
 #include "base/baseCore.h"
 #include "bssCore.h"
 #include "bssParser.h"
-#include "bssAst.h"
+#include "bssAST.h"
 
 #define BSS_BUILTIN_FUNCTION_DEF(NAME)  BssValue *bssBuiltin##NAME(BssInterp *interp, Arena *scopeArena, BssAstExpr *expr)
 
@@ -18,4 +18,5 @@ BSS_BUILTIN_FUNCTION_DEF(Getenv);
 BSS_BUILTIN_FUNCTION_DEF(Hasflag);
 BSS_BUILTIN_FUNCTION_DEF(Pathexists);
 BSS_BUILTIN_FUNCTION_DEF(Copypath);
+BSS_BUILTIN_FUNCTION_DEF(Deletepath);
 #endif

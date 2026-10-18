@@ -18,14 +18,20 @@
 // because i need custom behaviour for strlists
 typedef struct Str8ListNode Str8ListNode;
 typedef struct Str8List Str8List;
+
+metagen_introspect()
 typedef struct Str8ListNode
 {
+    metagen_introspectptrbase()
 	Str8ListNode *next;
 	Str8ListNode *prev;
 	str8 val;
 }Str8ListNode;
+
+metagen_introspect()
 typedef struct Str8List
 {
+    metagen_introspectptrbase()
 	Str8ListNode *first;
 	Str8ListNode *last;
 	u64 len;
@@ -54,6 +60,105 @@ enum
     STR_SPLITFLAGS_DISCARD_EMPTY = (1 << 0),
     STR_SPLITFLAGS_NO_COPY = (1 << 1), // THE str8 in the str8list will not be copies and instead be slices of original str
 };
+
+typedef enum StrFmtSpecKind
+{
+    STR_FMT_SPEC_NONE,
+    STR_FMT_SPEC_ESCAPED,
+    STR_FMT_SPEC_INVALID,
+    STR_FMT_SPEC_I32,
+    STR_FMT_SPEC_F32,
+    STR_FMT_SPEC_STR8,
+    STR_FMT_SPEC_BOOL,
+    STR_FMT_SPEC_ANY,
+    STR_FMT_SPEC_REF,
+    STR_FMT_SPEC_MEMB,
+    STR_FMT_SPEC_DECONSTRUCT,
+    STR_FMT_SPEC_ONLY,
+    STR_FMT_SPEC_LIST,
+    STR_FMT_SPEC_IDEN,
+}StrFmtSpecKind;
+
+typedef struct StrFmtSpecParam
+{
+    bool isFlag;
+    
+    union
+    {
+        str8 asStr8;
+        bool asBool;
+    };
+}StrFmtSpecParam;
+
+typedef struct StrFmtSpecInfo
+{
+    union
+    {
+        struct
+        {
+            StrFmtSpecParam sep;
+            StrFmtSpecParam showNames;
+            StrFmtSpecParam shouldDeref;
+        }decons;
+
+        struct
+        {
+            str8 name;
+        }memb;
+    };
+
+    StrFmtSpecParam throwAway;
+    StrFmtSpecParam allowList;
+
+    bool padWithZero;
+    u64 width;
+}StrFmtSpecInfo;
+typedef struct StrFmtSpec
+{
+    StrFmtSpecKind kind;
+    bool overrideInfo;
+    union
+    {
+        i64 asI64;
+        u64 asU64;
+        f64 asF64;
+        str8 asStr8;
+        Any asAny;
+    }vaArg;
+
+    StrFmtSpecInfo info;
+
+    u64 advanceAmount;
+
+    struct StrFmtSpec *next;
+    struct StrFmtSpec *prev;
+}StrFmtSpec;
+
+BASE_CREATE_EFFICIENT_LL_DECLS(StrFmtSpecList, StrFmtSpec)
+
+#define STR_FMT_SPEC_MAX_PARAMS (10)
+
+typedef struct StrFmtSpecParamTableEntry
+{
+    str8 name;
+    u64 offset;
+    bool hasValue;
+}StrFmtSpecParamTableEntry;
+
+typedef struct StrFmtSpecTableEntry
+{
+    str8 name;
+    StrFmtSpecKind kind;
+
+    StrFmtSpecParamTableEntry params[STR_FMT_SPEC_MAX_PARAMS];
+}StrFmtSpecTableEntry;
+
+StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 param);
+str8 Str8ParseIdentifier(str8 str);
+StrFmtSpec Str8ParseFmtSpec(char *begin);
+bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va);
+str8 Str8PushFmt2(Arena *arena, char *fmt, ...);
+void Str8ScanFmt(str8 str, char *fmt, ...);
 
 typedef bool (*Str8ListFirstFunc)(Str8ListNode *node);
 typedef bool (*Str8ListWhereFunc)(Str8ListNode *node);
@@ -112,6 +217,7 @@ str8 Str8ChopPastLastSlash(str8 str);
 str8 Str8ChopBefore(str8 str, str8 before, StrMatchFlags flags);
 
 // conversions
+metagen_introspect()
 BASE_CREATE_LL_DECLS(U16List, u16)
 BASE_CREATE_LL_DECLS(U8List, u8)
 
@@ -133,10 +239,15 @@ u32 baseStringsUtf8FromCodepoint(u32 codepoint, u8 outBuf[4]);
 str8 Str8FromFromStr16(Arena *arena, str16 str);
 str16 Str16FromFromStr8(Arena *arena, str8 str);
 
+u64 U64FromStr8Ex(str8 str, i64 *len);
 u64 U64FromStr8(str8 str);
+i64 I64FromStr8Ex(str8 str, i64 *len);
 i64 I64FromStr8(str8 str);
 bool U64TryFromStr8(str8 str, u64 *num);
 bool I64TryFromStr8(str8 str, i64 *num);
+f64 F64FromStr8Ex(str8 str, i64 *len);
 f64 F64FromStr8(str8 str);
 bool F64TryFromStr8(str8 str, f64 *num);
+
+#include "baseStrings.gen.h"
 #endif

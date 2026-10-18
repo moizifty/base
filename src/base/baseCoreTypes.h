@@ -50,6 +50,7 @@ typedef struct ArrayView
     u64 elemSize;
 }ArrayView;
 
+metagen_introspect()
 typedef struct str8
 {
     u8 *data;

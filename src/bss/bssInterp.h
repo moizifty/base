@@ -5,10 +5,10 @@
 
 #include "bssCore.h"
 #include "bssLexer.h"
-#include "bssAst.h"
+#include "bssAST.h"
 #include "bssScope.h"
 
-void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, i8 *fmt, ...);
+void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, char *fmt, ...);
 
 BssScope *bssInterpreterCreateFuncScopeAndPushArgs(BssInterp *interp, BssTokList params, BssAstExprList args);
 BssValue *bssInterpreterInterpFunc(BssInterp *interp, Arena *scopeArena, BssAstFunc *func, BssAstExpr *callingExpr);

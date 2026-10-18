@@ -486,7 +486,7 @@ bool OSFileCopy(str8 path, str8 dest, bool overwrite)
     str16 path16 = Str16FromFromStr8(temp.arena, path);
     str16 dest16 = Str16FromFromStr8(temp.arena, dest);
     bool result = CopyFileW((LPCWSTR)path16.data, (LPCWSTR) dest16.data, !overwrite);
-
+    
     baseTempEnd(temp);
 
     return result;

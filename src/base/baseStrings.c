@@ -4,8 +4,139 @@
 #include "baseThreads.h"
 #include <string.h>
 
+#include "baseStrings.gen.c"
+
 BASE_CREATE_LL_DEFS(U16List, u16)
 BASE_CREATE_LL_DEFS(U8List, u8)
+BASE_CREATE_EFFICIENT_LL_DEFS(StrFmtSpecList, StrFmtSpec)
+
+StrFmtSpecTableEntry gStrSpecs[] = 
+{
+    {
+        .name = STR8_LIT_COMP_CONST("i32"),
+        .kind = STR_FMT_SPEC_I32,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("f32"),
+        .kind = STR_FMT_SPEC_F32,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("bool"),
+        .kind = STR_FMT_SPEC_BOOL,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("str8"),
+        .kind = STR_FMT_SPEC_STR8,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("any"),
+        .kind = STR_FMT_SPEC_ANY,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+            {
+                .name = STR8_LIT_COMP_CONST("allowlist"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.allowList),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("list"),
+        .kind = STR_FMT_SPEC_LIST,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("iden"),
+        .kind = STR_FMT_SPEC_IDEN,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+        }
+    },
+
+    {
+        .name = STR8_LIT_COMP_CONST("decons"),
+        .kind = STR_FMT_SPEC_DECONSTRUCT,
+        .params = 
+        {
+            {
+                .name = STR8_LIT_COMP_CONST("throw"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.throwAway),
+                .hasValue = false
+            },
+
+            {
+                .name = STR8_LIT_COMP_CONST("sep"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.decons.sep),
+                .hasValue = true
+            },
+            {
+                .name = STR8_LIT_COMP_CONST("names"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.decons.showNames),
+                .hasValue = false
+            },
+            {
+                .name = STR8_LIT_COMP_CONST("deref"),
+                .offset = BASE_OFFSETOF(StrFmtSpec, info.decons.shouldDeref),
+                .hasValue = false
+            },
+        },
+    },
+};
 
 Str8ListNode *Str8ListFirst(Str8List *l, Str8ListFirstFunc func)
 {
@@ -398,6 +529,11 @@ str8 Str8Skip(str8 str, i64 amount)
             a.data += amount;
             a.len -= amount;
         }
+        else
+        {
+            a.data += str.len;
+            a.len -= str.len;
+        }
     }
 
     return a;
@@ -754,6 +890,48 @@ str16 Str16FromFromStr8(Arena *arena, str8 str)
     return outStr;
 }
 
+u64 U64FromStr8Ex(str8 str, i64 *len)
+{
+    *len = 0;
+    u64 num = 0;
+    if (!BASE_NULL_OR_EMPTY(str))
+    {
+        if((str.data[0] == '0') && (str.data[1] == 'x'))
+        {
+            //hex number
+            str = Str8Skip(str, 2);
+            *len += 2;
+
+            for(u64 i = 0; i < str.len && BASE_ISHEXDIGIT(str.data[i]); i++)
+            {
+                *len += 1;
+                num = (num * 16) + (u8)baseCharHexDigitToU8(str.data[i]);
+            }
+        }
+        else if((str.data[0] == '0') && (str.data[1] == 'b'))
+        {
+            //binary number
+            str = Str8Skip(str, 2);
+            *len += 2;
+
+            for(u64 i = 0; i < str.len && BASE_ISBINDIGIT(str.data[i]); i++)
+            {
+                *len += 1;
+                num = (num * 2) + (u8)baseCharBinDigitToU8(str.data[i]);
+            }
+        }
+        else
+        {
+            for(u64 i = 0; i < str.len && BASE_ISDIGIT(str.data[i]); i++)
+            {
+                *len += 1;
+                num = (num * 10) + (u8)baseCharDigitToU8(str.data[i]);
+            }
+        }
+    }
+
+    return num;
+}
 
 u64 U64FromStr8(str8 str)
 {
@@ -765,7 +943,7 @@ u64 U64FromStr8(str8 str)
             //hex number
             str = Str8Skip(str, 2);
 
-            for(u64 i = 0; i < str.len; i++)
+            for(u64 i = 0; i < str.len && BASE_ISHEXDIGIT(str.data[i]); i++)
             {
                 num = (num * 16) + (u8)baseCharHexDigitToU8(str.data[i]);
             }
@@ -775,14 +953,14 @@ u64 U64FromStr8(str8 str)
             //binary number
             str = Str8Skip(str, 2);
 
-            for(u64 i = 0; i < str.len; i++)
+            for(u64 i = 0; i < str.len && BASE_ISBINDIGIT(str.data[i]); i++)
             {
                 num = (num * 2) + (u8)baseCharBinDigitToU8(str.data[i]);
             }
         }
         else
         {
-            for(u64 i = 0; i < str.len; i++)
+            for(u64 i = 0; i < str.len && BASE_ISDIGIT(str.data[i]); i++)
             {
                 num = (num * 10) + (u8)baseCharDigitToU8(str.data[i]);
             }
@@ -792,6 +970,37 @@ u64 U64FromStr8(str8 str)
     return num;
 }
 
+i64 I64FromStr8Ex(str8 str, i64 *len)
+{
+    i8 sign = 1;
+    i64 num = 0;
+    *len = 0;
+    if (!BASE_NULL_OR_EMPTY(str))
+    {
+        switch (str.data[0])
+        {
+            case '+': 
+            {
+                sign = 1; 
+                *len += 1;
+                str = Str8Skip(str, 1);
+            }break;
+            case '-':
+            {
+                sign = -1; 
+                *len += 1;
+                str = Str8Skip(str, 1);
+            }break;
+        }
+
+        i64 len2 = 0;
+        num = (i64)U64FromStr8Ex(str, &len2);
+
+        *len += len2;
+    }
+
+    return num * sign;
+}
 i64 I64FromStr8(str8 str)
 {
     i8 sign = 1;
@@ -889,6 +1098,71 @@ bool I64TryFromStr8(str8 str, i64 *num)
     return true;
 }
 
+f64 F64FromStr8Ex(str8 str, i64 *len)
+{
+    i64 sign = 1;
+
+    *len = 0;
+    switch (str.data[0])
+    {
+        case '+': 
+        {
+            sign = 1; 
+            str = Str8Skip(str, 1);
+            *len += 1;
+        }break;
+        case '-':
+        {
+            sign = -1; 
+            str = Str8Skip(str, 1);
+            *len += 1;
+        }break;
+    }
+
+    f64 num = 0;
+    f64 tenDecimalPower = 10;
+    bool seenDot = false;
+    bool seenDigit = false;
+    for (u64 i = 0; i < str.len; i++)
+    {
+        if (BASE_ISDIGIT(str.data[i]))
+        {
+            seenDigit = true;
+            if (!seenDot)
+            {
+                num = (num * 10) + (u8)baseCharDigitToU8(str.data[i]);
+            }
+            else
+            {
+                num += (f64)baseCharDigitToU8(str.data[i]) / tenDecimalPower;
+                tenDecimalPower *= 10;
+            }
+
+            *len += 1;
+        }
+        else if (str.data[i] == 'e' && seenDigit)
+        {
+            *len += 1;
+            i64 len2 = 0;
+            i64 exp = I64FromStr8Ex(baseStr8(str.data + i + 1, str.len - i - 1), &len2);
+
+            *len += len2;
+            return num * (f64)sign * pow(10.0, (f64)exp);
+        }
+        else if (str.data[i] == '.')
+        {
+            seenDot = true;
+            *len += 1;
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    return num * (f64)sign;
+}
+
 f64 F64FromStr8(str8 str)
 {
     i64 sign = 1;
@@ -935,7 +1209,10 @@ f64 F64FromStr8(str8 str)
         {
             seenDot = true;
         }
-        
+        else
+        {
+            break;
+        }
     }
 
     return num * (f64)sign;
@@ -992,4 +1269,689 @@ bool F64TryFromStr8(str8 str, f64 *num)
 
     *num = F64FromStr8(str);
     return true;
+}
+
+StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 param)
+{
+    for(u64 i = 0; i < STR_FMT_SPEC_MAX_PARAMS; i++)
+    {
+        if(Str8Equals(param, entry->params[i].name, STR_MATCHFLAGS_CASE_INSENSITIVE))
+        {
+            return entry->params + i;
+        }
+    }
+
+    return null;
+}
+
+str8 Str8ParseIdentifier(str8 str)
+{
+    str8 identifier = str;
+    identifier.len = 0;
+
+    u8 *bufEnd = str.data + str.len;
+    u8 *ch = str.data;
+    while (ch < bufEnd && (BASE_ISALPHA(*ch) || *ch == '_' || (identifier.len > 0 && BASE_ISDIGIT(*ch))))
+    {
+        identifier.len++;
+
+        ch++;
+    }
+
+    return identifier;
+}
+StrFmtSpec Str8ParseFmtSpec(char *begin)
+{
+    StrFmtSpec spec = {0};
+
+    if (*begin == '{')
+    {
+        spec.kind = STR_FMT_SPEC_ESCAPED;
+        return spec;
+    }
+
+    str8 content = {.data = (u8*)begin, .len = 0};
+
+    u64 brackCount = 1;
+    for (; *begin != '\0'; begin++)
+    {
+        switch (*begin)
+        {
+            case '{':
+            {
+                brackCount++;
+                content.len++;
+            }break;
+            case '}':
+            {
+                brackCount--;
+
+                if (brackCount == 0)
+                {
+                    goto END_LOOP;
+                }
+                else
+                {
+                    content.len++;
+                }
+            }break;
+
+            default:
+            {
+                content.len++;
+            }break;
+        }
+    }
+END_LOOP:
+
+    // didnt find any closing '}'
+    if (*begin == '\0')
+    {
+        spec.kind = STR_FMT_SPEC_INVALID;
+        return spec;
+    }
+
+    str8 remaining = content;
+    spec.advanceAmount = content.len;
+
+    remaining = Str8Trim(content);
+START:
+    if (!BASE_ANY(remaining))
+    {
+        spec.kind = STR_FMT_SPEC_ANY;
+    }
+    else if (BASE_ISDIGIT(remaining.data[0]))
+    {
+        i64 len = 0;
+        u64 readNumber = U64FromStr8Ex(remaining, &len);
+
+        remaining = Str8Skip(remaining, len);
+        remaining = Str8TrimStart(remaining);
+
+        if (remaining.data[0] == '.')
+        {
+            spec.overrideInfo = true;
+            spec.info.memb.name = Str8Skip(remaining, 1);
+            spec.vaArg.asU64 = readNumber;
+            spec.kind = STR_FMT_SPEC_REF;
+        }
+        else if (remaining.data[0] == ':')
+        {
+            remaining = Str8Skip(remaining, 1);
+
+            if (readNumber == 0)
+            {
+                spec.info.padWithZero = true;
+            }
+            else
+            {
+                spec.info.width = readNumber;
+            }
+
+            goto START;
+        }
+        else
+        {
+            spec.vaArg.asU64 = readNumber;
+            spec.kind = STR_FMT_SPEC_REF;
+        }
+    }
+    else if (remaining.data[0] == '.')
+    {
+        spec.kind = STR_FMT_SPEC_MEMB;
+        spec.info.memb.name = Str8Skip(remaining, 1);
+        return spec;
+    }
+    ////
+    else
+    {
+        spec.advanceAmount = content.len;
+        StrFmtSpecTableEntry *found = null;
+        for (u64 i = 0; i < BASE_ARRAY_SIZE(gStrSpecs); i++)
+        {
+            StrFmtSpecTableEntry *curr = gStrSpecs + i;
+
+            if (Str8StartsWith(content, curr->name, STR_MATCHFLAGS_CASE_INSENSITIVE))
+            {
+                found = curr;
+                break;
+            }
+        }
+
+
+        if (found != null)
+        {
+            spec.kind = found->kind;
+
+            remaining = Str8Skip(remaining, found->name.len);
+
+            for (; !BASE_NULL_OR_EMPTY(remaining); )
+            {
+                remaining = Str8TrimStart(remaining);
+                str8 name = Str8ParseIdentifier(remaining);
+
+                if (!BASE_NULL_OR_EMPTY(name))
+                {
+                    StrFmtSpecParamTableEntry *foundParam = StrFmtFindParam(found, name);
+
+                    if (foundParam != null)
+                    {
+                        remaining = Str8Skip(remaining, name.len);
+                        remaining = Str8TrimStart(remaining);
+                        
+                        if (foundParam->hasValue)
+                        {
+                            if (remaining.data[0] == '{')
+                            {
+                                remaining = Str8Skip(remaining, 1);
+
+                                str8 val = remaining;
+                                val.len = 0;
+                                while (val.len < remaining.len && val.data[val.len] != '}')
+                                {
+                                    val.len++;
+                                }
+                                StrFmtSpecParam *dest = (StrFmtSpecParam*)((u8*)&spec + foundParam->offset);
+
+                                dest->asStr8 = val;
+
+                                remaining = Str8Skip(remaining, val.len + 1);
+                                remaining = Str8TrimStart(remaining);
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            StrFmtSpecParam *dest = (StrFmtSpecParam*)((u8*)&spec + foundParam->offset);
+
+                            dest->isFlag = true;
+                            dest->asBool = true;
+                        }
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
+            return spec;
+        }
+    }
+
+    if (spec.kind == STR_FMT_SPEC_NONE) spec.kind = STR_FMT_SPEC_INVALID;
+    return spec;
+}
+
+bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va)
+{
+    for (; *fmt != '\0'; fmt++)
+    {
+        switch (*fmt)
+        {
+            case '{':
+            {
+                switch (*(fmt + 1))
+                {
+                    default:
+                    {
+                        fmt = fmt + 1;
+                        StrFmtSpec *spec = arenaPushType(arena, StrFmtSpec);
+                        *spec = Str8ParseFmtSpec(fmt);
+                        if (spec->kind == STR_FMT_SPEC_INVALID)
+                        {
+                            return false;
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_I32)
+                        {
+                            spec->vaArg.asI64 = va_arg(va, i32);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_F32)
+                        {
+                            spec->vaArg.asF64 = va_arg(va, f64);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_STR8)
+                        {
+                            spec->vaArg.asStr8 = va_arg(va, str8);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_ANY)
+                        {
+                            spec->vaArg.asAny = va_arg(va, Any);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_DECONSTRUCT)
+                        {
+                            spec->vaArg.asAny = va_arg(va, Any);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_LIST)
+                        {
+                            spec->vaArg.asAny = va_arg(va, Any);
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_BOOL)
+                        {
+                            spec->vaArg.asStr8 = va_arg(va, int) ? STR8("true") : STR8("false");
+                        }
+                        else if (spec->kind == STR_FMT_SPEC_MEMB)
+                        {
+                            spec->vaArg.asAny = va_arg(va, Any);
+                        }
+
+                        StrFmtSpecListPushNodeLast(specs,  spec);
+
+                        fmt += spec->advanceAmount;
+                    }break;
+                }
+            }break;
+
+            default:
+            {
+                // nothing
+            }break;
+        }
+    }
+
+    return true;
+}
+
+str8 Str8PushFmt2(Arena *arena, char *fmt, ...)
+{
+    va_list vlist;
+    va_start(vlist, fmt);
+
+    U8ChunkList list = {0};
+
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    StrFmtSpecList specs = {0};
+    // you cant use vlist after this call undefined behaviour, it goes corrupt on linux
+    if (Str8TryParseFmtSpecs(temp.arena, &specs, fmt, vlist))
+    {
+        StrFmtSpec val = *specs.first;
+        StrFmtSpec *cursor = specs.first;
+
+        char *ch = fmt;
+        for (; *ch != '\0'; ch++)
+        {
+            bool infoOverriden = false;
+            StrFmtSpecInfo overridenInfo = {0};
+
+            if (cursor != null && cursor->kind == STR_FMT_SPEC_REF)
+            {
+                u64 index = 0;
+                BASE_LIST_FOREACH(StrFmtSpec, s, specs)
+                {
+                    if (s->kind == STR_FMT_SPEC_REF)
+                    {
+                        continue;
+                    }
+
+                    if (index == cursor->vaArg.asU64)
+                    {
+                        val = *s;
+                        val.info = cursor->overrideInfo ? cursor->info : s->info;
+                        break;
+                    }
+                    
+                    index++;
+                }
+            }
+            else
+            {
+                val = *cursor;
+            }
+
+            switch (*ch)
+            {
+                case '{':
+                {
+                    switch (*(ch + 1))
+                    {
+                        default:
+                        {
+                            ch = ch + 1;
+
+                            if (val.kind == STR_FMT_SPEC_ESCAPED)
+                            {
+                                U8ChunkListPushLast(temp.arena, &list, (char)(*ch));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_MEMB)
+                            {
+                                Any any = val.vaArg.asAny;
+                                if (any.info->isStructUnion && any.info->structunion != null)
+                                {
+                                    Any membAny = StructGetMembValue(any, infoOverriden ? overridenInfo.memb.name : val.info.memb.name);
+                                    if (membAny.info != null)
+                                    {
+                                        str8 membStr = Str8PushFmt(temp.arena, "%Q", membAny);
+                                        for(i64 i = 0; i < ((i64)val.info.width - (i64)membStr.len); i++)
+                                        {
+                                            if (!val.info.padWithZero)
+                                            {
+                                                U8ChunkListPushLast(temp.arena, &list, (u8)' ');
+                                            }
+                                            else
+                                            {
+                                                U8ChunkListPushLast(temp.arena, &list, (u8)'0');
+                                            }
+                                        }
+                                        U8ChunkListPushStr8Last(temp.arena, &list, membStr);
+                                    }
+                                }
+                                else
+                                {
+                                    U8ChunkListPushStr8Last(temp.arena, &list, STR8("!!expected struct/union!!"));
+                                }
+                            }
+                            else if (val.kind == STR_FMT_SPEC_I32)
+                            {
+                                str8 numStr = Str8PushFmt(temp.arena, "%lld", val.vaArg.asI64);
+
+                                for(u64 i = 0; (i64)i < numStr.len - (i64)val.info.width; i++)
+                                {
+                                    if (!val.info.padWithZero)
+                                    {
+                                        U8ChunkListPushLast(temp.arena, &list, (u8)' ');
+                                    }
+                                    else
+                                    {
+                                        U8ChunkListPushLast(temp.arena, &list, (u8)'0');
+                                    }
+                                }
+
+                                U8ChunkListPushStr8Last(temp.arena, &list, numStr);
+                            }
+                            else if (val.kind == STR_FMT_SPEC_F32)
+                            {
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%f", val.vaArg.asF64));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_STR8)
+                            {
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.vaArg.asStr8));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_BOOL)
+                            {
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.vaArg.asStr8));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_ANY)
+                            {
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%Q", val.vaArg.asAny));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_LIST)
+                            {
+                                U8ChunkListPushStr8Last(temp.arena, &list, STR8("["));
+
+                                Any any = val.vaArg.asAny;
+                                if (any.info->isStructUnion && any.info->structunion != null)
+                                {
+                                    StructTypeMemb *firstMemb = StructFindMemb(*any.info, STR8("first"));
+
+                                    if (firstMemb != null && 
+                                        firstMemb->type->kind == TYPE_PTR && 
+                                        firstMemb->type->ptr.base != null && 
+                                        firstMemb->type->ptr.base->isStructUnion)
+                                    {
+                                        StructTypeMemb *nextMemb = StructFindMemb(*firstMemb->type->ptr.base, STR8("next"));
+                                        StructTypeMemb *valMemb = StructFindMemb(*firstMemb->type->ptr.base, STR8("val"));
+
+                                        if (nextMemb != null)
+                                        {
+                                            u64 valOffset = 0;
+                                            TypeInfo *valType = null;
+                                            if (valMemb != null)
+                                            {
+                                                valOffset = valMemb->offset;
+                                                valType = valMemb->type;
+                                            }
+                                            else
+                                            {
+                                                valOffset = 0;
+                                                valType = firstMemb->type->ptr.base;
+                                            }
+
+                                            void *nextData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + nextMemb->offset);
+                                            void *valData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + valOffset);
+
+                                            for (; nextData != null; )
+                                            {
+                                                Any a = {.data = valData, .info = valType};
+                                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAny(temp.arena, a));
+
+                                                valData = (u8*)(*(void**)(nextData)) + valOffset;
+                                                nextData = (u8*)(*(void**)(nextData)) + nextMemb->offset;
+
+                                                if (nextData != null)
+                                                {
+                                                    U8ChunkListPushStr8Last(temp.arena, &list, STR8(", "));
+                                                }
+                                            } 
+                                        }
+                                    }
+                                    else
+                                    {
+                                        U8ChunkListPushStr8Last(temp.arena, &list, STR8("!!!invalidlist!!!"));
+                                    }
+                                }
+                                else
+                                {
+                                    U8ChunkListPushStr8Last(temp.arena, &list, STR8("!!!invalidlist!!!"));
+                                }
+
+                                U8ChunkListPushStr8Last(temp.arena, &list, STR8("]"));
+                            }
+                            else if (val.kind == STR_FMT_SPEC_DECONSTRUCT)
+                            {
+                                Any any = val.vaArg.asAny;
+                                if (any.info->isStructUnion && any.info->structunion != null)
+                                {
+                                    for(u64 i = 0; i < any.info->structunion->membs->len; i++)
+                                    {
+                                        if (any.info->structunion->membs->data[i].flags & STRUCT_MEMB_IGNOREPRINT_FLAG)
+                                        {
+                                            continue;
+                                        }
+
+                                        Any membAny = {0};
+                                        membAny.data = (u8*)any.data + any.info->structunion->membs->data[i].offset;
+                                        membAny.info = any.info->structunion->membs->data[i].type;
+
+                                        if (val.info.decons.showNames.asBool)
+                                        {
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S: ", any.info->structunion->membs->data[i].name));
+                                        }
+
+                                        U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAnyEx(temp.arena, membAny, (AnyFormatter){.derefPtr.enabled = val.info.decons.shouldDeref.asBool, .derefPtr.maxRecursion = 4}));
+
+                                        if (i < any.info->structunion->membs->len - 1)
+                                        {
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.info.decons.sep.asStr8));
+                                        }
+                                    }
+                                }
+                                else if (any.info->kind == TYPE_ARRAY)
+                                {
+                                    for (u64 i = 0; i < any.info->array.size; i++)
+                                    {
+                                        Any a = {0};
+                                        a.data = (u8*)any.data + i * any.info->array.base->size;
+                                        a.info = any.info->array.base;
+
+                                        U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAnyEx(temp.arena, a, (AnyFormatter){.derefPtr.enabled = val.info.decons.shouldDeref.asBool, .derefPtr.maxRecursion = 4}));
+
+                                        if (i < any.info->array.size - 1)
+                                        {
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.info.decons.sep.asStr8));
+                                        }
+                                    }
+                                }
+                            }
+
+                            // advance by teh cursor amount
+                            ch += cursor->advanceAmount;
+
+                            cursor = cursor->next;
+                        }break;
+                    }
+                }break;
+
+                default:
+                {
+                    U8ChunkListPushLast(temp.arena, &list, (char)(*ch));
+                }break;
+            }
+        }
+
+    }
+
+    va_end(vlist);
+
+    U8ChunkListPushLast(temp.arena, &list, (char)'\0');
+
+    U8Array flattened = U8ChunkListFlattenToArray(arena, &list);
+    // minus 1 to leave the '\0' out of it, but its just to ensure the data has it at the end
+    str8 str = baseStr8(flattened.data, flattened.len - 1);
+
+    baseTempEnd(temp);
+
+    return str;
+}
+
+void Str8ScanFmt(str8 str, char *fmt, ...)
+{
+    if (BASE_NULL_OR_EMPTY(str))
+    {
+        return;
+    }
+
+    va_list va;
+    va_start(va, fmt);
+
+    bool failed = false;
+    u8 *chPtr = (u8*)fmt;
+    for (; *chPtr != '\0' && str.len && !failed; )
+    {
+        switch(*chPtr)
+        {
+            case '{':
+            {
+                chPtr = chPtr + 1;
+                switch (*chPtr)
+                {
+                    case '{':
+                    {
+                        if (*chPtr == str.data[0])
+                        {
+                            str = Str8Skip(str, 1);
+                        }
+                        else
+                        {
+                            failed = true;
+                        }
+                        
+                        chPtr = chPtr + 1;
+                    }break;
+
+                    default:
+                    {
+                        StrFmtSpec spec = Str8ParseFmtSpec((char*)chPtr);
+                        i64 parsedLen = 0;
+                        if (spec.kind == STR_FMT_SPEC_F32)
+                        {
+                            f32 f = 0;
+                            Any any = ANY_REF(f32, f);
+                            if (!spec.info.throwAway.asBool)
+                            {
+                                any.data = va_arg(va, f32 *);
+                            }
+
+                            AnyTryPushFromStr8Ex(null, str, &any, gDefaultAnyFromFormatter, &parsedLen);
+                        }
+                        else if (spec.kind == STR_FMT_SPEC_BOOL)
+                        {
+                            bool b = 0;
+                            Any any = ANY_REF(bool, b);
+                            if (!spec.info.throwAway.asBool)
+                            {
+                                any.data = va_arg(va, bool *);
+                            }
+
+                            AnyTryPushFromStr8Ex(null, str, &any, gDefaultAnyFromFormatter, &parsedLen);
+                        }
+                        else if (spec.kind == STR_FMT_SPEC_STR8)
+                        {
+                            str8 s = {0};
+                            Any any = ANY_REF(str8, s);
+                            if (!spec.info.throwAway.asBool)
+                            {
+                                any.data = va_arg(va, str8 *);
+                            }
+
+                            AnyTryPushFromStr8Ex(null, str, &any, gDefaultAnyFromFormatter, &parsedLen);
+                        }
+                        else if (spec.kind == STR_FMT_SPEC_ANY)
+                        {
+                            if (!spec.info.throwAway.asBool)
+                            {
+                                Any a = va_arg(va, Any);
+
+                                AnyFormatter formatter = gDefaultAnyFromFormatter;
+                                formatter.allowList = spec.info.allowList.asBool;
+                                AnyTryPushFromStr8Ex(null, str, &a, formatter, &parsedLen);
+                            }
+                            else
+                            {
+                                // cant throw away, todo error
+                            }
+                        }
+                        else if (spec.kind == STR_FMT_SPEC_IDEN)
+                        {
+                            if (!spec.info.throwAway.asBool)
+                            {
+                                str8* s = va_arg(va, str8*);
+                                *s = Str8ParseIdentifier(str);
+                                parsedLen = s->len;
+                            }
+                            else
+                            {
+                                str8 s = Str8ParseIdentifier(str);
+                                parsedLen = s.len;
+                            }
+                        }
+
+                        str = Str8Skip(str, parsedLen);
+                        chPtr += spec.advanceAmount + 1;
+                    }break;
+                }
+            }break;
+
+            default:
+            {
+                if (isspace(*chPtr) || isspace(str.data[0]))
+                {
+                    while (*chPtr && isspace(*chPtr))
+                    {
+                        chPtr++;
+                    }
+
+                    while (str.len && isspace(str.data[0]))
+                    {
+                        str = Str8Skip(str, 1);
+                    }
+                }
+                else if (*chPtr == str.data[0])
+                {
+                    str = Str8Skip(str, 1);
+                    chPtr++;
+                }
+                else
+                {
+                    failed = true;
+                    chPtr++;
+                }
+            }break;
+        }
+    }
+
+    va_end(va);
 }

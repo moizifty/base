@@ -2,7 +2,7 @@
 #include "bssInterp.h"
 #include "bssBuiltins.h"
 
-void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, i8 *fmt, ...)
+void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, char *fmt, ...)
 {
     BASE_UNUSED_PARAM(interp);
 
@@ -956,6 +956,7 @@ bool bssInterpreterInterpParsed(BssInterp *interp)
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("hasflag"), 1, bssBuiltinHasflag);
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("pathexists"), 1, bssBuiltinPathexists);
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("copypath"), 1, bssBuiltinCopypath);
+    bssBuiltinFunctionPushEntry(interp, STR8_LIT("deletepath"), 1, bssBuiltinDeletepath);
 
     bool result = true;
     BASE_LIST_FOREACH(BssAstTopLevel, toplevel, interp->parser->file->toplevels)

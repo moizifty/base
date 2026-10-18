@@ -23,7 +23,7 @@ BssPrecedenceTableEntry gBssPrecedenceTable[TOK_KIND_END + 1] =
 };
 
 
-void bssParserError(BssInterp *interp, i8 *fmt, ...)
+void bssParserError(BssInterp *interp, char *fmt, ...)
 {
     BssTokPos pos = BSS_PARSER_CURR_TOK.pos;
     va_list va;

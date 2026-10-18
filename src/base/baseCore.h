@@ -45,6 +45,7 @@
 #define BASE_ISALPHA(c) isalpha((int)(c))
 #define BASE_ISDIGIT(c) isdigit((int)(c))
 #define BASE_ISHEXDIGIT(c) isxdigit((int)(c))
+#define BASE_ISBINDIGIT(c) ((int)(c) == '0' || (int)(c) == '1')
 
 // memory
 #define BASE_MEMCPY memcpy

@@ -593,7 +593,7 @@ cl = lg;                                 \
       str8 str = STR8("");
 
       ArenaTemp temp = baseTempBegin(null, 0);
-      str = StructToStr8(temp.arena, any);
+      str = Str8PushFromAny(temp.arena, any);
       //- rjf: pull out string
       
       //- rjf: get string length

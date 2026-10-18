@@ -21,7 +21,7 @@ str8 gBssBssTokLexemeTable[] =
     [TOK_END_INPUT] = STR8_LIT_COMP_CONST("END OF INPUT"),
 };
 
-void bssLexerError(BssInterp *interp, BssTokPos pos, i8 *fmt, ...)
+void bssLexerError(BssInterp *interp, BssTokPos pos, char *fmt, ...)
 {
     BASE_UNUSED_PARAM(interp);
     va_list va;
@@ -232,7 +232,7 @@ void bssLexerLexWhole(BssInterp *interp)
     
     ArenaTemp temp = baseTempBegin(&interp->arena, 1);
     {
-        for (tok = bssLexerLexNextTok(interp); tok.kind != TOK_END_INPUT; tok = tok = bssLexerLexNextTok(interp))
+        for (tok = bssLexerLexNextTok(interp); tok.kind != TOK_END_INPUT; tok = bssLexerLexNextTok(interp))
         {
             BssTokChunkListPushLast(temp.arena, &chunkList, tok);
         }

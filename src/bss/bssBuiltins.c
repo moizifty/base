@@ -358,11 +358,41 @@ BSS_BUILTIN_FUNCTION_DEF(Copypath)
             bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires fourth arg of type bool");
             return value;
         }
+        
+        OSPathSetAttribute(destValue->str, OS_FILEATTR_NORMAL, true);
         value = bssAllocValueBool(scopeArena, OSPathCopy(pathValue->str, destValue->str, overwriteValue->num, recursiveValue->num));
     }
     else
     {
         bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'copypath' requires 4 arguements");
+    }
+
+    return value;
+}
+
+BSS_BUILTIN_FUNCTION_DEF(Deletepath)
+{
+    BssValue *value = BSS_VALUE_VOID_VALUE;
+    
+    if (expr->call.args.len == 1)
+    {
+        BssAstExpr *pathArg = expr->call.args.first;
+
+        BssValue *pathValue = bssInterpreterInterpExpr(interp, scopeArena, pathArg);
+
+        if (pathValue == BSS_VALUE_ZERO ||
+            pathValue->kind != BSS_VALUE_STRING)
+        {
+            bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'deletepath' requires first arg of type string");
+            
+            return value;
+        }
+
+        value = bssAllocValueBool(scopeArena, OSPathDelete(pathValue->str, true));
+    }
+    else
+    {
+        bssInterpreterError(interp, expr->startTok.pos, expr->endTok.pos, "Builtin function 'deletepath' requires 1 arguements");
     }
 
     return value;

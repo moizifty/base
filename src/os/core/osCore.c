@@ -44,23 +44,20 @@ bool OSFileWriteAllStr8(str8 path, str8 str, bool createLeadingDir, bool overwri
     return OSFileWriteAll(path, (U8Array){.data = str.data, .len = str.len}, createLeadingDir, overwrite);
 }
 
-void OSPathMakeReadOnly(str8 path, bool recursive, bool onlyFilesNotDirs)
+void OSPathSetAttribute(str8 path, OSFileAttributeFlags flags, bool recursive)
 {
     if (OSPathIsDirectory(path))
     {
-        if (onlyFilesNotDirs)
+        ArenaTemp temp = baseTempBegin(null, 0);
+        BASE_LIST_FOREACH(Str8ListNode, file, OSGetFilePaths(temp.arena, path, STR8("*"), recursive))
         {
-            OSFileSetAttributesFromPath(path, OS_FILEATTR_READONLY);
+            OSFileSetAttributesFromPath(file->val, flags);
         }
-        else
-        {
-            ArenaTemp temp = baseTempBegin(null, 0);
-            BASE_LIST_FOREACH(Str8ListNode, file, OSGetFilePaths(temp.arena, path, STR8("*"), recursive))
-            {
-                OSFileSetAttributesFromPath(path, OS_FILEATTR_READONLY);
-            }
 
-            baseTempEnd(temp);
-        }
+        baseTempEnd(temp);
+    }
+    else
+    {
+        OSFileSetAttributesFromPath(path, flags);
     }
 }

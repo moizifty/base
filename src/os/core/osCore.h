@@ -205,7 +205,7 @@ bool OSDirectoryDelete(str8 path, bool recursive);
 bool OSDirectoryCopy(str8 path, str8 dest, bool overwrite, bool recursive);
 
 bool OSPathDelete(str8 path, bool recursive);
-void OSPathMakeReadOnly(str8 path, bool recursive, bool onlyFilesNotDirs);
+void OSPathSetAttribute(str8 path, OSFileAttributeFlags flags, bool recursive);
 bool OSCreateDirectory(str8 path, bool createIntermediateDirs);
 
 OSFileFindIter *OSFindFileBegin(struct Arena *arena, str8 path, OSFileFindOptionalParams *opt);
