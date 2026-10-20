@@ -669,9 +669,12 @@ u64 Str8CountOccurance(str8 str, str8 needle, StrMatchFlags matchFlags)
 {
     u64 count = 0;
     u64 index = 0;
-    while((index = Str8FindSubStr8(str, needle, index + needle.len, matchFlags)) != str.len)
+    while(index != str.len)
     {
+        index = Str8FindSubStr8(str, needle, index, matchFlags);
         count++;
+
+        index += needle.len;
     }
 
     return count;
@@ -1482,7 +1485,11 @@ START:
         }
     }
 
-    if (spec.kind == STR_FMT_SPEC_NONE) spec.kind = STR_FMT_SPEC_INVALID;
+    if (spec.kind == STR_FMT_SPEC_NONE)
+    {
+        spec.kind = STR_FMT_SPEC_INVALID;
+    }
+
     return spec;
 }
 
@@ -1555,7 +1562,7 @@ bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_lis
     return true;
 }
 
-str8 Str8PushFmt2(Arena *arena, char *fmt, ...)
+str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
 {
     va_list vlist;
     va_start(vlist, fmt);
@@ -1563,6 +1570,8 @@ str8 Str8PushFmt2(Arena *arena, char *fmt, ...)
     U8ChunkList list = {0};
 
     ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    str8 str = STR8_EMPTY;
 
     StrFmtSpecList specs = {0};
     // you cant use vlist after this call undefined behaviour, it goes corrupt on linux
@@ -1676,69 +1685,17 @@ str8 Str8PushFmt2(Arena *arena, char *fmt, ...)
                             }
                             else if (val.kind == STR_FMT_SPEC_ANY)
                             {
-                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%Q", val.vaArg.asAny));
+                                AnyFormatter formatter = gDefaultAnyToFormatter;
+                                formatter.allowList = val.info.allowList.asBool;
+
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAnyEx(temp.arena, val.vaArg.asAny, formatter));
                             }
                             else if (val.kind == STR_FMT_SPEC_LIST)
                             {
-                                U8ChunkListPushStr8Last(temp.arena, &list, STR8("["));
+                                AnyFormatter formatter = gDefaultAnyToFormatter;
+                                formatter.allowList = true;
 
-                                Any any = val.vaArg.asAny;
-                                if (any.info->isStructUnion && any.info->structunion != null)
-                                {
-                                    StructTypeMemb *firstMemb = StructFindMemb(*any.info, STR8("first"));
-
-                                    if (firstMemb != null && 
-                                        firstMemb->type->kind == TYPE_PTR && 
-                                        firstMemb->type->ptr.base != null && 
-                                        firstMemb->type->ptr.base->isStructUnion)
-                                    {
-                                        StructTypeMemb *nextMemb = StructFindMemb(*firstMemb->type->ptr.base, STR8("next"));
-                                        StructTypeMemb *valMemb = StructFindMemb(*firstMemb->type->ptr.base, STR8("val"));
-
-                                        if (nextMemb != null)
-                                        {
-                                            u64 valOffset = 0;
-                                            TypeInfo *valType = null;
-                                            if (valMemb != null)
-                                            {
-                                                valOffset = valMemb->offset;
-                                                valType = valMemb->type;
-                                            }
-                                            else
-                                            {
-                                                valOffset = 0;
-                                                valType = firstMemb->type->ptr.base;
-                                            }
-
-                                            void *nextData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + nextMemb->offset);
-                                            void *valData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + valOffset);
-
-                                            for (; nextData != null; )
-                                            {
-                                                Any a = {.data = valData, .info = valType};
-                                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAny(temp.arena, a));
-
-                                                valData = (u8*)(*(void**)(nextData)) + valOffset;
-                                                nextData = (u8*)(*(void**)(nextData)) + nextMemb->offset;
-
-                                                if (nextData != null)
-                                                {
-                                                    U8ChunkListPushStr8Last(temp.arena, &list, STR8(", "));
-                                                }
-                                            } 
-                                        }
-                                    }
-                                    else
-                                    {
-                                        U8ChunkListPushStr8Last(temp.arena, &list, STR8("!!!invalidlist!!!"));
-                                    }
-                                }
-                                else
-                                {
-                                    U8ChunkListPushStr8Last(temp.arena, &list, STR8("!!!invalidlist!!!"));
-                                }
-
-                                U8ChunkListPushStr8Last(temp.arena, &list, STR8("]"));
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAnyEx(temp.arena, val.vaArg.asAny, formatter));
                             }
                             else if (val.kind == STR_FMT_SPEC_DECONSTRUCT)
                             {
@@ -1801,17 +1758,19 @@ str8 Str8PushFmt2(Arena *arena, char *fmt, ...)
                 }break;
             }
         }
+        
+        U8ChunkListPushLast(temp.arena, &list, (char)'\0');
 
+        U8Array flattened = U8ChunkListFlattenToArray(arena, &list);
+        // minus 1 to leave the '\0' out of it, but its just to ensure the data has it at the end
+        str = baseStr8(flattened.data, flattened.len - 1);
+    }
+    else
+    {
+        basePrintf("%S (%lld): Failed to parse format specifiers.\n", loc.file, loc.line);
     }
 
     va_end(vlist);
-
-    U8ChunkListPushLast(temp.arena, &list, (char)'\0');
-
-    U8Array flattened = U8ChunkListFlattenToArray(arena, &list);
-    // minus 1 to leave the '\0' out of it, but its just to ensure the data has it at the end
-    str8 str = baseStr8(flattened.data, flattened.len - 1);
-
     baseTempEnd(temp);
 
     return str;

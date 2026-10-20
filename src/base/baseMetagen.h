@@ -11,12 +11,28 @@
 #define metagen_introspectnote(...)
 #define metagen_embedfile(name, path, mode)
 #define metagen_lambda(...)
+#define metagen_scope(...)
+#define metagen_default(...)
 #define metagen_defer
 
 #define basePrintStruct(T, S) basePrintStructEx(&(S), (g##T##StructInfo))
+#define AnyPushDefault(T, arena)    ((T*)AnyPushDefaultEx(arena, &BASE_TYPEOF(T)).data)
+#define defaultof(T, D) (*((T*)AnyDefault(ANY_REF(T, D)).data))
+#define pushdefaultof(T, arena)    (AnyPushDefault(T, arena))
+
 #define ANY_COPY(T, S)  ((Any){.data = &(T[1]){(S)}, .info = &g##T##TypeInfo})
 #define ANY_REF(T, S)  ((Any){.data = &(S), .info = &g##T##TypeInfo})
 #define BASE_TYPEOF(T)  (g##T##TypeInfo)
+#define AS(T, DATA) ((T*)(DATA))
+
+#define SOURCE_HERE (SourceLoc){.line = __LINE__, .file = STR8_LIT_COMP_CONST(__FILE__)}
+
+typedef struct SourceLoc
+{
+    u64 line;
+    str8 file;
+    str8 func;
+}SourceLoc;
 
 typedef enum TypeKind
 {
@@ -39,10 +55,11 @@ typedef struct StructTypeMemb
     u64 index;
     u64 size;
     u64 offset;
-    str8 note;
     u64 flags;
-
     bool embeddedInUnion;
+    
+    str8 note;
+    str8 def;
 }StructTypeMemb;
 
 BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(StructTypeMembArray, StructTypeMemb)
@@ -55,6 +72,7 @@ typedef struct StructType
     StructTypeMembArray *membs;
 
     bool isUnion;
+    bool membsHaveDefault;
 }StructType;
 
 typedef struct EnumTypeMemb
@@ -128,6 +146,8 @@ global AnyFormatter gDefaultAnyFromFormatter;
 str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter);
 str8 Str8PushFromAny(Arena *arena, Any any);
 bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatter, i64 *len);
+Any AnyDefault(Any anyRef);
+Any AnyPushDefaultEx(Arena *arena, TypeInfo *info);
 
 StructTypeMemb *StructFindMemb(TypeInfo typeInfo, str8 memb);
 Any StructGetMembValue(Any structAny, str8 memb);

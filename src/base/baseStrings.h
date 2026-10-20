@@ -14,6 +14,8 @@
 
 #define STR8_EMPTY (STR8_LIT(""))
 
+#define Str8PushFmt2(arena, fmt, ...)   Str8PushFmt2SourceLoc(arena, SOURCE_HERE, fmt, __VA_ARGS__)
+
 // i define these here myself instead of using the BASE_CREATE_LL* macros
 // because i need custom behaviour for strlists
 typedef struct Str8ListNode Str8ListNode;
@@ -157,7 +159,7 @@ StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 par
 str8 Str8ParseIdentifier(str8 str);
 StrFmtSpec Str8ParseFmtSpec(char *begin);
 bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va);
-str8 Str8PushFmt2(Arena *arena, char *fmt, ...);
+str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...);
 void Str8ScanFmt(str8 str, char *fmt, ...);
 
 typedef bool (*Str8ListFirstFunc)(Str8ListNode *node);
