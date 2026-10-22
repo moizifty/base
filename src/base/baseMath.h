@@ -260,6 +260,7 @@ typedef struct vec3u8
     };   
 }vec3u8;
 
+metagen_introspect(only: "x", "y", "z", "w")
 typedef struct vec4f
 {
     union
@@ -342,6 +343,7 @@ typedef struct vec4u8
     };   
 }vec4u8;
 
+metagen_introspect(only: "v", "x", "y", "z", "w")
 typedef struct quatf
 {
     union
@@ -353,6 +355,7 @@ typedef struct quatf
             f32 x;
             f32 y;
             f32 z;
+            metagen_default("1.0")
             f32 w;
         };
         struct
@@ -363,10 +366,12 @@ typedef struct quatf
     };   
 }quatf;
 
+metagen_introspect()
 typedef struct mat3f
 {
     union
     {
+        metagen_default("[{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]")
         vec3f v[3];
         f32 m[3 * 3];
         f32 rows[3][3];

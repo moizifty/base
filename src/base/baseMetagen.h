@@ -13,17 +13,27 @@
 #define metagen_lambda(...)
 #define metagen_scope(...)
 #define metagen_default(...)
+#define metagen_tag(...)
 #define metagen_defer
 
 #define basePrintStruct(T, S) basePrintStructEx(&(S), (g##T##StructInfo))
 #define AnyPushDefault(T, arena)    ((T*)AnyPushDefaultEx(arena, &BASE_TYPEOF(T)).data)
-#define defaultof(T, D) (*((T*)AnyDefault(ANY_REF(T, D)).data))
+#define defaultof(T, D) (*((T*)AnyDefault(ANY_REF(T, D)).data)) 
 #define pushdefaultof(T, arena)    (AnyPushDefault(T, arena))
+#define defaultofarray(BASE, D) (*((BASE*)AnyDefault(ANY_ARRAYREF(BASE, D)).data))
 
 #define ANY_COPY(T, S)  ((Any){.data = &(T[1]){(S)}, .info = &g##T##TypeInfo})
 #define ANY_REF(T, S)  ((Any){.data = &(S), .info = &g##T##TypeInfo})
-#define BASE_TYPEOF(T)  (g##T##TypeInfo)
+
+#define ANY_ARRAYREFEX(BASE, LEN, DATA)  ((Any){.data = &(DATA), .info = &BASE_TYPEOFARRAY(BASE, LEN)})
+#define ANY_ARRAYREF(BASE, DATA)  ((Any){.data = (void*)(DATA), .info = &BASE_TYPEOFARRAY(BASE, BASE_ARRAY_SIZE(DATA))})
 #define AS(T, DATA) ((T*)(DATA))
+
+#define BASE_TYPEOF(T)  (g##T##TypeInfo)
+#define typeof(T) BASE_TYPEOF(T)
+
+#define BASE_TYPEOFARRAY(BASE, LEN)   ((TypeInfo){.kind = TYPE_ARRAY, .size = (LEN) * (BASE_TYPEOF(BASE).size), .array.base = &BASE_TYPEOF(BASE), .array.size = (LEN)})
+#define typeofarray(BASE, LEN) BASE_TYPEOFARRAY(BASE, LEN)
 
 #define SOURCE_HERE (SourceLoc){.line = __LINE__, .file = STR8_LIT_COMP_CONST(__FILE__)}
 
@@ -56,8 +66,13 @@ typedef struct StructTypeMemb
     u64 size;
     u64 offset;
     u64 flags;
-    bool embeddedInUnion;
     
+    bool embeddedInUnion;
+    bool ignoreDefault;
+    
+    str8 tagMemb;
+    i64 tagVal;
+
     str8 note;
     str8 def;
 }StructTypeMemb;
@@ -149,7 +164,7 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
 Any AnyDefault(Any anyRef);
 Any AnyPushDefaultEx(Arena *arena, TypeInfo *info);
 
-StructTypeMemb *StructFindMemb(TypeInfo typeInfo, str8 memb);
+StructTypeMemb *StructFindMemb(TypeInfo *typeInfo, str8 memb);
 Any StructGetMembValue(Any structAny, str8 memb);
 
 #include "base/baseMetagenCommon.gen.h"
