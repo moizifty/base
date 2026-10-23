@@ -30,6 +30,7 @@
 
 // Bitwise
 #define BASE_SET_FLAG(n, f)    ((n) |= (f));
+#define BASE_HAS_FLAG(n, f)    ((n) & (f))
 
 #define baseColPrintf(FMT,...) (baseColFprintf(stdout, FMT, ##__VA_ARGS__))
 #define baseColEPrintf(FMT,...) (baseColFprintf((stderr), (FMT), ##__VA_ARGS__))

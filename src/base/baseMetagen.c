@@ -3,6 +3,7 @@
 
 #include "base/baseStrings.h"
 #include "base/baseMemory.h"
+#include "base/baseThreads.h"
 
 #define TYPE_PRINT_CASE(T, S) case TYPE_##T: {T value = (*(T *)any.data); Str8ListPushLastFmt(temp.arena, &list, S, value); } break
 
@@ -12,16 +13,16 @@ AnyFormatter gDefaultAnyFromFormatter = {.derefPtr = {.enabled = false, .maxRecu
 
 bool StructIsListType(TypeInfo *structType)
 {
-    StructTypeMemb *f = StructFindMemb(structType, STR8("first"));
-    StructTypeMemb *l = StructFindMemb(structType, STR8("last"));
-    StructTypeMemb *len = StructFindMemb(structType, STR8("len"));
+    StructTypeMembFindResult f = StructFindMemb(structType, STR8("first"));
+    StructTypeMembFindResult l = StructFindMemb(structType, STR8("last"));
+    StructTypeMembFindResult len = StructFindMemb(structType, STR8("len"));
 
-    if (f != null && l != null && len != null)
+    if (f.memb != null && l.memb != null && len.memb != null)
     {
-        if (f->type->kind == TYPE_PTR &&
-            l->type->kind == TYPE_PTR &&
-            f->type->ptr.base != null &&
-            f->type->ptr.base->isStructUnion)
+        if (f.memb->type->kind == TYPE_PTR &&
+            l.memb->type->kind == TYPE_PTR &&
+            f.memb->type->ptr.base != null &&
+            f.memb->type->ptr.base->isStructUnion)
         {
             return true;
         }
@@ -29,7 +30,6 @@ bool StructIsListType(TypeInfo *structType)
 
     return false;
 }
-
 bool I64TryCastFromAny(Any any, i64 *out)
 {
     switch (any.info->kind)
@@ -84,6 +84,41 @@ bool I64TryCastFromAny(Any any, i64 *out)
 
             return false;
         }break;
+    }
+}
+void StructGetAllTags(Arena *arena, Any any, TypeInfo *type, AnyFormatter formatter, Str8List *out)
+{
+    for(u64 i = 0; i < type->structunion->membs->len; i++)
+    {
+        StructTypeMemb memb = type->structunion->membs->data[i];
+
+        if (!BASE_NULL_OR_EMPTY(memb.tagMemb))
+        {
+            Any rootStructAny = {.data = (u8*)any.data - type->structunion->anonRootOffset, .info = type->structunion->root};
+            Any tagMembAny = StructGetMembValue(rootStructAny, memb.tagMemb);
+
+            i64 val = 0;
+            if (I64TryCastFromAny(tagMembAny, &val))
+            {
+                if (val == memb.tagVal)
+                {
+                    if (BASE_NULL_OR_EMPTY(memb.name))
+                    {
+                        Str8ListPushLastFmt(arena, out, "%S", Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
+                    }
+                    else
+                    {
+                        Str8ListPushLastFmt(arena, out, "%S: %S", memb.name, Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
+                    }
+                }
+            }
+        }
+        
+        if (memb.type->kind == TYPE_ANONSTRUCTUNION)
+        {
+            Any membAny = {.data = (u8*)any.data + memb.offset, .info = memb.type};
+            StructGetAllTags(arena, membAny, memb.type, formatter, out);
+        }
     }
 }
 str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter)
@@ -160,101 +195,144 @@ str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter)
 CASE_DEFAULT:
             if (any.info->isStructUnion && any.info->structunion != null)
             {
-                if (StructIsListType(any.info) && formatter.allowList)
+                if (any.info->structunion->membs->len)
                 {
-                    Str8ListPushLast(temp.arena, &list, STR8("["));
-
-                    if (any.info->isStructUnion && any.info->structunion != null)
+                    if (StructIsListType(any.info) && formatter.allowList)
                     {
-                        StructTypeMemb *firstMemb = StructFindMemb(any.info, STR8("first"));
+                        Str8ListPushLast(temp.arena, &list, STR8("["));
 
-                        StructTypeMemb *nextMemb = StructFindMemb(firstMemb->type->ptr.base, STR8("next"));
-                        StructTypeMemb *valMemb = StructFindMemb(firstMemb->type->ptr.base, STR8("val"));
-
-                        if (nextMemb != null)
+                        if (any.info->isStructUnion && any.info->structunion != null)
                         {
-                            u64 valOffset = 0;
-                            TypeInfo *valType = null;
-                            if (valMemb != null)
+                            StructTypeMembFindResult firstMemb = StructFindMemb(any.info, STR8("first"));
+
+                            StructTypeMembFindResult nextMemb = StructFindMemb(firstMemb.memb->type->ptr.base, STR8("next"));
+                            StructTypeMembFindResult valMemb = StructFindMemb(firstMemb.memb->type->ptr.base, STR8("val"));
+
+                            if (nextMemb.memb != null)
                             {
-                                valOffset = valMemb->offset;
-                                valType = valMemb->type;
-                            }
-                            else
-                            {
-                                valOffset = 0;
-                                valType = firstMemb->type->ptr.base;
-                            }
-
-                            void *nextData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + nextMemb->offset);
-                            void *valData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb->offset)) + valOffset);
-
-                            for (; nextData != null; )
-                            {
-                                Any a = {.data = valData, .info = valType};
-                                Str8ListPushLast(temp.arena, &list, Str8PushFromAnyEx(temp.arena, a, formatter));
-
-                                valData = (u8*)(*(void**)(nextData)) + valOffset;
-                                nextData = (u8*)(*(void**)(nextData)) + nextMemb->offset;
-
-                                if (nextData != null)
+                                u64 valOffset = 0;
+                                TypeInfo *valType = null;
+                                if (valMemb.memb != null)
                                 {
-                                    Str8ListPushLast(temp.arena, &list, STR8(", "));
+                                    valOffset = valMemb.absoluteOffset;
+                                    valType = valMemb.memb->type;
                                 }
-                            } 
+                                else
+                                {
+                                    valOffset = 0;
+                                    valType = firstMemb.memb->type->ptr.base;
+                                }
+
+                                void *nextData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb.absoluteOffset)) + nextMemb.absoluteOffset);
+                                void *valData = (void*)((u8*)(*(void**)((u8*)any.data + firstMemb.absoluteOffset)) + valOffset);
+
+                                for (; nextData != null; )
+                                {
+                                    Any a = {.data = valData, .info = valType};
+                                    Str8ListPushLast(temp.arena, &list, Str8PushFromAnyEx(temp.arena, a, formatter));
+
+                                    valData = (u8*)(*(void**)(nextData)) + valOffset;
+                                    nextData = (u8*)(*(void**)(nextData)) + nextMemb.absoluteOffset;
+
+                                    if (nextData != null)
+                                    {
+                                        Str8ListPushLast(temp.arena, &list, STR8(", "));
+                                    }
+                                } 
+                            }
+                        }
+                        else
+                        {
+                            Str8ListPushLast(temp.arena, &list, STR8("!!!invalidlist!!!"));
+                        }
+
+                        Str8ListPushLast(temp.arena, &list, STR8("]"));
+                    }
+                    else if (any.info->structunion->isUnion && any.info->structunion->flags & STRUCT_MEMBSHAVETAG_FLAG)
+                    {
+                        Str8List out = {0};
+                        StructGetAllTags(temp.arena, any, any.info, formatter, &out);
+
+                        if(out.len > 1)
+                        {
+                            Str8ListPushLast(temp.arena, &list, STR8("{"));
+                        }
+
+                        BASE_LIST_FOREACH(Str8ListNode, node, out)
+                        {
+                            Str8ListPushLast(temp.arena, &list, node->val);
+
+                            if (node->next != null)
+                            {
+                                Str8ListPushLast(temp.arena, &list, STR8(", "));
+                            }
+                        }
+
+                        if(out.len > 1)
+                        {
+                            Str8ListPushLast(temp.arena, &list, STR8("}"));
                         }
                     }
                     else
                     {
-                        Str8ListPushLast(temp.arena, &list, STR8("!!!invalidlist!!!"));
-                    }
-
-                    Str8ListPushLast(temp.arena, &list, STR8("]"));
-                }
-                else
-                {
-                    Str8ListPushLastFmt(temp.arena, &list, "%S{", any.info->structunion->name);
-                    for(u64 i = 0; i < any.info->structunion->membs->len; i++)
-                    {
-                        StructTypeMemb memb = any.info->structunion->membs->data[i];
-                        if (memb.flags & STRUCT_MEMB_IGNOREPRINT_FLAG)
+                        if (any.info->kind != TYPE_ANONSTRUCTUNION || any.info->structunion->parent == null)
                         {
-                            continue;
+                            Str8ListPushLastFmt(temp.arena, &list, "%S{", any.info->structunion->name);
                         }
-
-                        if (memb.embeddedInUnion && (memb.type->kind == TYPE_str8 || memb.type->kind == TYPE_PTR))
+                        for(u64 i = 0; i < any.info->structunion->membs->len; i++)
                         {
-                            if (BASE_NULL_OR_EMPTY(memb.tagMemb))
+                            StructTypeMemb memb = any.info->structunion->membs->data[i];
+                            if (memb.flags & STRUCT_MEMB_IGNOREPRINT_FLAG)
+                            {
+                                continue;
+                            }
+
+                            if (BASE_HAS_FLAG(memb.flags, STRUCT_MEMB_EMBEDDEDINUNION_FLAG) && (memb.type->kind == TYPE_str8 || memb.type->kind == TYPE_PTR))
                             {
                                 formatter.derefPtr.enabled = false;
                                 formatter.disableStrings = true;
                             }
+
+                            Any a = {.data = memb.offset + (u8*)any.data, .info = memb.type};
+                            if (BASE_NULL_OR_EMPTY(memb.name))
+                            {
+                                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
+                            }
                             else
                             {
-                                Any val = StructGetMembValue(any, memb.tagMemb);
-
-                                i64 tagVal = 0;
-                                if (I64TryCastFromAny(val, &tagVal))
+                                
+                                str8 anonPrefix = Str8PushFmt(temp.arena, "%S.", any.info->structunion->anonPrefix);
+                                str8 displayMembName = memb.name;
+                                if (Str8StartsWith(displayMembName, anonPrefix, 0))
                                 {
-                                    if (tagVal != memb.tagVal)
-                                    {
-                                        continue;
-                                    }
+                                    displayMembName = Str8ReplaceStr8(temp.arena, displayMembName, anonPrefix, STR8_EMPTY, 0);
+                                }
 
-                                    formatter.derefPtr.enabled = true;
-                                    formatter.disableStrings = false;
+                                Str8ListPushLastFmt(temp.arena, &list, "%S: ", displayMembName);
+
+                                if (memb.type->kind == TYPE_ANONSTRUCTUNION)
+                                {
+                                    Str8ListPushLastFmt(temp.arena, &list, "{");
+                                }
+
+                                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
+
+                                if (memb.type->kind == TYPE_ANONSTRUCTUNION)
+                                {
+                                    Str8ListPushLastFmt(temp.arena, &list, "}");
                                 }
                             }
-                        }
 
-                        Str8ListPushLastFmt(temp.arena, &list, "%S: %S", memb.name, Str8PushFromAnyEx(temp.arena, (Any){.data = memb.offset + (u8*)any.data, .info = memb.type}, formatter));
-                        
-                        if (i < any.info->structunion->membs->len - 1)
+                            if (i < any.info->structunion->membs->len - 1)
+                            {
+                                Str8ListPushLastFmt(temp.arena, &list, ", ");
+                            }
+                        }
+                        if (any.info->kind != TYPE_ANONSTRUCTUNION || any.info->structunion->parent == null)
                         {
-                            Str8ListPushLastFmt(temp.arena, &list, ", ");
+                            Str8ListPushLastFmt(temp.arena, &list, "}");
                         }
                     }
-                    Str8ListPushLastFmt(temp.arena, &list, "}");
                 }
             }
             else if (any.info->isEnum && any.info->_enum != null)
@@ -499,7 +577,6 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                 {
                     str = Str8Skip(str, 1);
 
-                    u64 nextMembIndex = 0;
                     while (str.len)
                     {
                         str = Str8TrimStart(str);
@@ -511,15 +588,17 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                             break;
                         }
 
-                        str8 iden = Str8ParseIdentifier(str);
-                        StructTypeMemb *membInfo = null;
+                        str8 iden = Str8ParseIdentifier(str, true);
+
+                        ArenaTemp temp = baseTempBegin(arena ? &arena : null, arena ? 1 : 0);
+
+                        StructTypeMembFindResult membInfo = {0};
                         Any membAny = {0};
 
                         if (!BASE_NULL_OR_EMPTY(iden))
                         {
                             membInfo = StructFindMemb(out->info, iden);
                             membAny = StructGetMembValue(*out, iden);
-                            nextMembIndex = membInfo->index == out->info->structunion->membs->len - 1 ? out->info->structunion->membs->len - 1 : membInfo->index + 1;
                             
                             str = Str8Skip(str, iden.len);
                             str = Str8TrimStart(str);
@@ -529,13 +608,6 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                                 str = Str8Skip(str, 1);
                                 str = Str8TrimStart(str);
                             }
-                        }
-                        else
-                        {
-                            membInfo = out->info->structunion->membs->data + nextMembIndex;
-                            membAny.data = (u8*)out->data + membInfo->offset;
-                            membAny.info = membInfo->type;
-                            nextMembIndex += 1;
                         }
 
                         if (!BASE_NULL_OR_EMPTY(str))
@@ -552,6 +624,8 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                                 str = Str8TrimStart(str);
                             }
                         }
+
+                        baseTempEnd(temp);
                     }
                 }
                 else if (str.data[0] == '[' && formatter.allowList)
@@ -562,11 +636,11 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                     Any totalSizeMembVal = StructGetMembValue(*out, STR8("totalSize"));
 
                     TypeInfo *nodeTypeInfo = firstMembVal.info->ptr.base;
-                    StructTypeMemb *valStructInfo = StructFindMemb(nodeTypeInfo, STR8("val"));
+                    StructTypeMembFindResult valStructInfo = StructFindMemb(nodeTypeInfo, STR8("val"));
                     TypeInfo *valTypeInfo = null;
                     bool hasValMemb = false;
 
-                    if (valStructInfo == null)
+                    if (valStructInfo.memb == null)
                     {
                         hasValMemb = false;
                         valTypeInfo = nodeTypeInfo;
@@ -574,7 +648,7 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                     else
                     {
                         hasValMemb = true;
-                        valTypeInfo = valStructInfo->type;
+                        valTypeInfo = valStructInfo.memb->type;
                     }
                     
                     str = Str8Skip(str, 1);
@@ -594,7 +668,7 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                         nodeAny.data = arenaPush(arena, nodeTypeInfo->size);
                         nodeAny.info = nodeTypeInfo;
 
-                        valAny.data = (u8*)nodeAny.data + (hasValMemb ? valStructInfo->offset : 0);
+                        valAny.data = (u8*)nodeAny.data + (hasValMemb ? valStructInfo.absoluteOffset : 0);
                         valAny.info = valTypeInfo;
 
                         i64 parsedLen = 0;
@@ -638,7 +712,7 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
             else if (out->info->isEnum)
             {
                 str = Str8TrimStart(str);
-                str8 iden = Str8ParseIdentifier(str);
+                str8 iden = Str8ParseIdentifier(str, false);
                 
                 bool found = false;
                 for (u64 i = 0; i < out->info->_enum->membs->len; i++)
@@ -669,35 +743,85 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
     return true;
 }
 
-StructTypeMemb *StructFindMemb(TypeInfo *typeInfo, str8 memb)
+StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb)
 {
+    StructTypeMembFindResult ret = {0};
+
     if (typeInfo->isStructUnion)
     {
         if (typeInfo->structunion != null)
         {
             for(u64 i = 0; i < typeInfo->structunion->membs->len; i++)
             {
-                if (Str8Equals(typeInfo->structunion->membs->data[i].name, memb, 0))
+                StructTypeMemb membInfo = typeInfo->structunion->membs->data[i];
+
+                if (Str8Equals(membInfo.name, memb, 0))
                 {
-                    return typeInfo->structunion->membs->data + i;
+                    ret.memb = typeInfo->structunion->membs->data + i;
+                    ret.absoluteOffset = ret.memb->offset;
+
+                    return ret;
                 }
+                else if (membInfo.type->kind == TYPE_ANONSTRUCTUNION)
+                {
+                    if (BASE_NULL_OR_EMPTY(membInfo.name))
+                    {
+                        ret = StructFindMemb(membInfo.type, memb);
+                        if (ret.memb != null)
+                        {
+                            ret.absoluteOffset += membInfo.offset;
+                            return ret;
+                        }
+                    }
+                    else
+                    {
+                        ArenaTemp temp = baseTempBegin(null, 0);
+
+                        str8 beginsWith = Str8PushFmt(temp.arena, "%S.", membInfo.name);
+                        if (Str8StartsWith(memb, beginsWith, 0))
+                        {
+                            str8 newMemb = Str8PushFmt(temp.arena, "%S.%S", membInfo.type->structunion->anonPrefix, Str8ReplaceStr8(temp.arena, memb, beginsWith, STR8_EMPTY, 0));
+                            ret = StructFindMemb(membInfo.type, newMemb);
+                            if (ret.memb != null)
+                            {
+                                ret.absoluteOffset += membInfo.offset;
+                                return ret;
+                            }
+                        }
+
+                        baseTempEnd(temp);
+                    }
+                }
+            }
+
+            if (typeInfo->kind == TYPE_ANONSTRUCTUNION)
+            {
+                ArenaTemp temp = baseTempBegin(null, 0);
+                if(!Str8StartsWith(memb, Str8PushFmt(temp.arena, "%S.", typeInfo->structunion->anonPrefix), 0))
+                {
+                    str8 newMemb = Str8PushFmt(temp.arena, "%S.%S", typeInfo->structunion->anonPrefix, memb);
+                    ret = StructFindMemb(typeInfo, newMemb);
+                }
+                baseTempEnd(temp);
+                return ret;
             }
         }
     }
 
-    return null;
+    return ret;
 }
 
 Any StructGetMembValue(Any structAny, str8 memb)
 {
     Any any = {0};
+    TypeInfo *structType = structAny.info;
 
-    StructTypeMemb *membInfo = StructFindMemb(structAny.info, memb);
+    StructTypeMembFindResult found = StructFindMemb(structAny.info, memb);
 
-    if (membInfo != null)
+    if (found.memb != null)
     {
-        any.data = (u8*)structAny.data + membInfo->offset;
-        any.info = membInfo->type;
+        any.data = (u8*)structAny.data + found.absoluteOffset;
+        any.info = found.memb->type;
     }
 
     return any;
@@ -761,7 +885,7 @@ Any AnyDefaultEx(Arena *arena, Any anyRef, AnyFormatter formatter)
 
         case TYPE_ARRAY:
         {
-            if (anyRef.info->array.base->isStructUnion && anyRef.info->array.base->structunion->membsHaveDefault)
+            if (anyRef.info->array.base->isStructUnion && anyRef.info->array.base->structunion->flags & STRUCT_MEMBSHAVEDEFAULT_FLAG)
             {
                 for (u64 i = 0; i <anyRef.info->array.size; i++)
                 {
@@ -782,16 +906,26 @@ Any AnyDefaultEx(Arena *arena, Any anyRef, AnyFormatter formatter)
 
         default:
         {
-            if (anyRef.info->isStructUnion && !anyRef.info->structunion->isUnion)
+            if (anyRef.info->isStructUnion)
             {
-                if (anyRef.info->structunion->membsHaveDefault)
+                if (anyRef.info->structunion->flags & STRUCT_MEMBSHAVEDEFAULT_FLAG)
                 {
                     StructType *structInfo = anyRef.info->structunion;
 
                     for (u64 membIndex = 0; membIndex < structInfo->membs->len; membIndex++)
                     {
                         StructTypeMemb memb = structInfo->membs->data[membIndex];
-                        Any membAny = StructGetMembValue(anyRef, memb.name);
+
+                        Any membAny = {0};
+                        if (BASE_NULL_OR_EMPTY(memb.name))
+                        {
+                            membAny = StructGetMembValue(anyRef, memb.name);
+                        }
+                        else
+                        {
+                            membAny.data = (u8*)anyRef.data + memb.offset;
+                            membAny.info = memb.type;
+                        }
 
                         if (!BASE_NULL_OR_EMPTY(memb.def))
                         {
@@ -799,8 +933,13 @@ Any AnyDefaultEx(Arena *arena, Any anyRef, AnyFormatter formatter)
                             AnyTryPushFromStr8Ex(arena, memb.def, &membAny, formatter, &parsedLen);
 
                             BASE_UNUSED_PARAM(parsedLen);
+
+                            if (anyRef.info->structunion->isUnion)
+                            {
+                                break;
+                            }
                         }
-                        else if (!memb.ignoreDefault)
+                        else if (!BASE_HAS_FLAG(memb.flags, STRUCT_MEMB_IGNOREDEFAULT_FLAG))
                         {
                             AnyDefault(membAny);
                         }

@@ -371,7 +371,7 @@ typedef struct mat3f
 {
     union
     {
-        metagen_default("[{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]")
+        metagen_default("[{x=1, y=0, z=0}, {x=0, y=1, z=0}, {x=0, y=0, z=1}]")
         vec3f v[3];
         f32 m[3 * 3];
         f32 rows[3][3];

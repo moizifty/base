@@ -1287,7 +1287,7 @@ StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 par
     return null;
 }
 
-str8 Str8ParseIdentifier(str8 str)
+str8 Str8ParseIdentifier(str8 str, bool allowAccess)
 {
     str8 identifier = str;
     identifier.len = 0;
@@ -1299,6 +1299,26 @@ str8 Str8ParseIdentifier(str8 str)
         identifier.len++;
 
         ch++;
+    }
+
+    if (allowAccess)
+    {
+        str = Str8Skip(str, identifier.len);
+        while (str.len && str.data[0] == '.')
+        {
+            str = Str8Skip(str, 1);
+            if (str.len && (BASE_ISALPHA(str.data[0]) || str.data[0] == '_'))
+            {
+                str8 i = Str8ParseIdentifier(str, true);
+
+                str = Str8Skip(str, i.len);
+                identifier.len += i.len + 1;
+            }
+            else
+            {
+                break;
+            }
+        }
     }
 
     return identifier;
@@ -1431,7 +1451,7 @@ START:
             for (; !BASE_NULL_OR_EMPTY(remaining); )
             {
                 remaining = Str8TrimStart(remaining);
-                str8 name = Str8ParseIdentifier(remaining);
+                str8 name = Str8ParseIdentifier(remaining, false);
 
                 if (!BASE_NULL_OR_EMPTY(name))
                 {
@@ -1868,12 +1888,12 @@ void Str8ScanFmt(str8 str, char *fmt, ...)
                             if (!spec.info.throwAway.asBool)
                             {
                                 str8* s = va_arg(va, str8*);
-                                *s = Str8ParseIdentifier(str);
+                                *s = Str8ParseIdentifier(str, false);
                                 parsedLen = s->len;
                             }
                             else
                             {
-                                str8 s = Str8ParseIdentifier(str);
+                                str8 s = Str8ParseIdentifier(str, false);
                                 parsedLen = s.len;
                             }
                         }

@@ -55,16 +55,27 @@ typedef enum TypeKind
 typedef enum StructTypeMembFlags
 {
     STRUCT_MEMB_IGNOREPRINT_FLAG = (1 << 0),
+    STRUCT_MEMB_EXCLUDE_FLAG = (1 << 1),
+    STRUCT_MEMB_EMBEDDEDINUNION_FLAG = (1 << 2),
+    STRUCT_MEMB_IGNOREDEFAULT_FLAG = (1 << 3),
 }StructTypeMembFlags;
+
+typedef enum StructTypeFlags
+{
+    STRUCT_MEMBSHAVEDEFAULT_FLAG = (1 << 0),
+    STRUCT_MEMBSHAVETAG_FLAG = (1 << 1),
+}StructTypeFlags;
 
 typedef struct StructTypeMemb
 {
     str8 name;
+    str8 rootPath;
     struct TypeInfo *type;
 
     u64 index;
     u64 size;
     u64 offset;
+    u64 rootOffset;
     u64 flags;
     
     bool embeddedInUnion;
@@ -79,6 +90,12 @@ typedef struct StructTypeMemb
 
 BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(StructTypeMembArray, StructTypeMemb)
 
+typedef struct StructTypeMembFindResult
+{
+    struct StructTypeMemb *memb;
+    u64 absoluteOffset;
+}StructTypeMembFindResult;
+
 typedef struct StructType
 {
     TypeKind typeid;
@@ -86,8 +103,14 @@ typedef struct StructType
     str8 name;
     StructTypeMembArray *membs;
 
+    u64 flags;
     bool isUnion;
     bool membsHaveDefault;
+
+    str8 anonPrefix;
+    u64 anonRootOffset;
+    struct TypeInfo *root;
+    struct TypeInfo *parent;
 }StructType;
 
 typedef struct EnumTypeMemb
@@ -164,7 +187,7 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
 Any AnyDefault(Any anyRef);
 Any AnyPushDefaultEx(Arena *arena, TypeInfo *info);
 
-StructTypeMemb *StructFindMemb(TypeInfo *typeInfo, str8 memb);
+StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb);
 Any StructGetMembValue(Any structAny, str8 memb);
 
 #include "base/baseMetagenCommon.gen.h"

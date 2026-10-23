@@ -156,7 +156,7 @@ typedef struct StrFmtSpecTableEntry
 }StrFmtSpecTableEntry;
 
 StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 param);
-str8 Str8ParseIdentifier(str8 str);
+str8 Str8ParseIdentifier(str8 str, bool allowAccess);
 StrFmtSpec Str8ParseFmtSpec(char *begin);
 bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va);
 str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...);
