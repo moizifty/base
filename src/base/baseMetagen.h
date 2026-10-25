@@ -14,6 +14,7 @@
 #define metagen_scope(...)
 #define metagen_default(...)
 #define metagen_tag(...)
+#define metagen_for(...)
 #define metagen_defer
 
 #define basePrintStruct(T, S) basePrintStructEx(&(S), (g##T##StructInfo))
@@ -43,6 +44,14 @@ typedef struct SourceLoc
     str8 file;
     str8 func;
 }SourceLoc;
+
+typedef struct IntrospectNote
+{
+    str8 name;
+    str8 value;
+}IntrospectNote;
+
+BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(IntrospectNoteArray, IntrospectNote);
 
 typedef enum TypeKind
 {
@@ -78,14 +87,12 @@ typedef struct StructTypeMemb
     u64 rootOffset;
     u64 flags;
     
-    bool embeddedInUnion;
-    bool ignoreDefault;
-    
     str8 tagMemb;
     i64 tagVal;
 
-    str8 note;
     str8 def;
+
+    IntrospectNoteArray notes;
 }StructTypeMemb;
 
 BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(StructTypeMembArray, StructTypeMemb)
@@ -105,7 +112,6 @@ typedef struct StructType
 
     u64 flags;
     bool isUnion;
-    bool membsHaveDefault;
 
     str8 anonPrefix;
     u64 anonRootOffset;
@@ -186,7 +192,7 @@ str8 Str8PushFromAny(Arena *arena, Any any);
 bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatter, i64 *len);
 Any AnyDefault(Any anyRef);
 Any AnyPushDefaultEx(Arena *arena, TypeInfo *info);
-
+IntrospectNote *StructMembGetNote(StructTypeMemb memb, str8 name);
 StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb);
 Any StructGetMembValue(Any structAny, str8 memb);
 

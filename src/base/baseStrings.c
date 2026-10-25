@@ -496,6 +496,17 @@ str8 Str8ReplaceStr8(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags f
 
     return ret;
 }
+str8 Str8ReplaceAll(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags flags)
+{
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    Str8List split = Str8Split(temp.arena, str, old, flags, 0);
+
+    str8 ret = Str8ListJoin(arena, &split, &(Str8ListJoinParams){.sep = new});
+
+    baseTempEnd(temp);
+    return ret;
+}
 bool Str8StartsWith(str8 str, str8 startsWith, StrMatchFlags flags)
 {
     if(str.len < startsWith.len)

@@ -82,6 +82,7 @@ typedef struct DateTime
     u16 milli; // 0 - 999;
 }DateTime;
 
+metagen_introspect()
 typedef struct U16
 {
     union
@@ -96,6 +97,7 @@ typedef struct U16
     };
 }U16;
 
+metagen_introspect()
 typedef struct I16
 {
     union
@@ -109,6 +111,8 @@ typedef struct I16
         };
     };
 }I16;
+
+metagen_introspect()
 typedef struct U32
 {
     union
@@ -117,6 +121,8 @@ typedef struct U32
         u8 v[sizeof(u32)];
     };
 }U32;
+
+metagen_introspect()
 typedef struct I32
 {
     union
@@ -125,6 +131,8 @@ typedef struct I32
         i8 v[sizeof(i32)];
     };
 }I32;
+
+metagen_introspect()
 typedef struct U64
 {
     union
@@ -133,6 +141,8 @@ typedef struct U64
         u8 v[sizeof(u64)];
     };
 }U64;
+
+metagen_introspect()
 typedef struct I64
 {
     union

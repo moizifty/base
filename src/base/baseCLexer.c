@@ -264,6 +264,12 @@ LEX_START:
             baseCLexerAdvanceChar(lexerState);
         }
 
+        if ((lexerState->currLocInBuffer <= (lexerState->buffer.data + lexerState->buffer.len) 
+              && (lexerState->ch == '\n')))
+        {
+            baseCLexerAdvanceChar(lexerState);
+        }
+
         goto LEX_START;
     }
     /**/

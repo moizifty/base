@@ -339,14 +339,15 @@ bool cmdlineStructEx(void *s, StructTypeMembArray membs)
         for(u64 i = 0; i < membs.len; i++)
         {
             StructTypeMemb memb = membs.data[i];
-            if (Str8StartsWith(memb.note, STR8("@cmdline "), 0))
+            IntrospectNote *cmdlineNote = StructMembGetNote(memb, STR8("cmdline"));
+            if (cmdlineNote != null)
             {
-                str8 desc = Str8ChopBefore(memb.note, STR8("@cmdline "), 0);
+                str8 desc = cmdlineNote->value;
                 Str8List descParts = Str8Split(temp.arena, desc, STR8(", "), 0, STR_SPLITFLAGS_DISCARD_EMPTY | STR_SPLITFLAGS_NO_COPY);
 
                 if (descParts.len < 3)
                 {
-                    baseEPrintf("{r}Failed to parse commandline args. Invalid note '%S' on member '%S'\n", memb.note, memb.name);
+                    baseEPrintf("{r}Failed to parse commandline args. Invalid note '%S' on member '%S'\n", cmdlineNote->name, memb.name);
                     baseTempEnd(temp);
                     return false;
                 }

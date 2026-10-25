@@ -589,25 +589,47 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                         }
 
                         str8 iden = Str8ParseIdentifier(str, true);
+                        str = Str8Skip(str, iden.len);
+                        str = Str8TrimStart(str);
 
-                        ArenaTemp temp = baseTempBegin(arena ? &arena : null, arena ? 1 : 0);
+                        Any membAny = StructGetMembValue(*out, iden);
 
-                        StructTypeMembFindResult membInfo = {0};
-                        Any membAny = {0};
-
-                        if (!BASE_NULL_OR_EMPTY(iden))
+                        while (str.len && (str.data[0] == '[' || str.data[0] == '.'))
                         {
-                            membInfo = StructFindMemb(out->info, iden);
-                            membAny = StructGetMembValue(*out, iden);
-                            
-                            str = Str8Skip(str, iden.len);
-                            str = Str8TrimStart(str);
-
-                            if (!BASE_NULL_OR_EMPTY(str) && str.data[0] == '=')
+                            if (str.data[0] == '[')
                             {
                                 str = Str8Skip(str, 1);
-                                str = Str8TrimStart(str);
+                                if (membAny.info->kind == TYPE_ARRAY)
+                                {
+                                    i64 parsedLen = 0;
+                                    u64 index = U64FromStr8Ex(str, &parsedLen);
+                                    str = Str8Skip(str, parsedLen);
+
+                                    if (str.data[0] == ']')
+                                    {
+                                        str = Str8Skip(str, 1);
+                                    }
+
+                                    membAny.data = (u8*)membAny.data + index * membAny.info->array.base->size;
+                                    membAny.info = membAny.info->array.base;
+                                }
                             }
+                            else
+                            {
+                                str = Str8Skip(str, 1);
+
+                                iden = Str8ParseIdentifier(str, true);
+                                str = Str8Skip(str, iden.len);
+
+                                membAny = StructGetMembValue(membAny, iden);
+                            }
+                        }
+                        
+                        str = Str8TrimStart(str);
+                        if (!BASE_NULL_OR_EMPTY(str) && str.data[0] == '=')
+                        {
+                            str = Str8Skip(str, 1);
+                            str = Str8TrimStart(str);
                         }
 
                         if (!BASE_NULL_OR_EMPTY(str))
@@ -624,8 +646,6 @@ bool AnyTryPushFromStr8Ex(Arena *arena, str8 str, Any *out, AnyFormatter formatt
                                 str = Str8TrimStart(str);
                             }
                         }
-
-                        baseTempEnd(temp);
                     }
                 }
                 else if (str.data[0] == '[' && formatter.allowList)
@@ -811,6 +831,18 @@ StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb)
     return ret;
 }
 
+IntrospectNote *StructMembGetNote(StructTypeMemb memb, str8 name)
+{
+    for(u64 i = 0; i < memb.notes.len; i++)
+    {
+        if (Str8Equals(memb.notes.data[i].name, name, 0))
+        {
+            return memb.notes.data + i;
+        }
+    }
+
+    return null;
+}
 Any StructGetMembValue(Any structAny, str8 memb)
 {
     Any any = {0};

@@ -202,6 +202,7 @@ str8 Str8SubStr8(str8 str, u64 start, u64 end);
 u64 Str8FindSubStr8(str8 haystack, str8 needle, u64 start_pos, StrMatchFlags flags);
 str8 Str8Replace(Arena *arena, str8 str, u8 old, u8 new);
 str8 Str8ReplaceStr8(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags flags);
+str8 Str8ReplaceAll(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags flags);
 bool Str8StartsWith(str8 str, str8 startsWith, StrMatchFlags flags);
 bool Str8EndsWith(str8 str, str8 endsWith, StrMatchFlags flags);
 str8 Str8Skip(str8 str, i64 amount);
