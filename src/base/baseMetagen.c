@@ -949,15 +949,8 @@ Any AnyDefaultEx(Arena *arena, Any anyRef, AnyFormatter formatter)
                         StructTypeMemb memb = structInfo->membs->data[membIndex];
 
                         Any membAny = {0};
-                        if (BASE_NULL_OR_EMPTY(memb.name))
-                        {
-                            membAny = StructGetMembValue(anyRef, memb.name);
-                        }
-                        else
-                        {
-                            membAny.data = (u8*)anyRef.data + memb.offset;
-                            membAny.info = memb.type;
-                        }
+                        membAny.data = (u8*)anyRef.data + memb.offset;
+                        membAny.info = memb.type;
 
                         if (!BASE_NULL_OR_EMPTY(memb.def))
                         {
