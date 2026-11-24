@@ -86,7 +86,7 @@ u64 gOSWin32OSKeyToVKTable[OS_KEY_COUNT] =
     [OS_KEY_Y] = 'Y',
     [OS_KEY_Z] = 'Z',
 };
-OSState *OSInit(Arena *arena)
+OSState *OSInit(Arena *arena, str8 binaryName)
 {
     if (gOSState == null)
     {
@@ -99,6 +99,7 @@ OSState *OSInit(Arena *arena)
             // OSGetProcessPath, where it finds the path of any process
             // and if passed null it does this process.
             .binaryPath = OSGetProgramPath(arena),
+            .binaryName = binaryName,
             .logDirPath = OSGetProgramLogsDirectory(arena),
             //.logArena = arenaAlloc(BASE_GIGABYTES(2)),
         };
@@ -702,16 +703,24 @@ Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
 str8 OSGetProgramPath(Arena *arena)
 {
     str8 ret = {0};
-    ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    if (BASE_NULL_OR_EMPTY(gOSState->thisProcState.binaryPath))
     {
-        u64 bufSize = BASE_KILOBYTES(4);
-        u8 *buf = arenaPush(temp.arena, bufSize);
-        GetModuleFileNameA(NULL, (LPSTR) buf, (DWORD) bufSize);
+        ArenaTemp temp = baseTempBegin(&arena, 1);
+        {
+            u64 bufSize = BASE_KILOBYTES(4);
+            u8 *buf = arenaPush(temp.arena, bufSize);
+            GetModuleFileNameA(NULL, (LPSTR) buf, (DWORD) bufSize);
 
-        ret = Str8PushFmt(arena, "%s", buf);
+            ret = Str8PushFmt(arena, "%s", buf);
+        }
+
+        baseTempEnd(temp);
     }
-
-    baseTempEnd(temp);
+    else
+    {
+        ret = gOSState->thisProcState.binaryPath;
+    }
 
     return ret;
 }

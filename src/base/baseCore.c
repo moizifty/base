@@ -215,7 +215,11 @@ void BaseMainThreadEntry(ProgramMainFunc programMain, i64 argc, char **argv)
         Str8ListPushLastFmt(ctx.scratchArenas[0], &argsList, "%s", argv[i]);
     }
 
-    OSInit(ctx.scratchArenas[0]);
+    str8 binaryName = STR8(argv[0]);
+    binaryName = Str8ChopBefore(binaryName, STR8("/"), STR_MATCHFLAGS_SLASH_INSENSITIVE | STR_MATCHFLAGS_FIND_LAST);
+    binaryName = Str8ChopPast(binaryName, STR8("."), 0);
+
+    OSInit(ctx.scratchArenas[0], binaryName);
 
     programMain(&argsList);
 

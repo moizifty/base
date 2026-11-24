@@ -1,6 +1,6 @@
 /*********************************************************************
  * Generated File
- * Date-Time: 18/10/2026 - 03:16
+ * Date-Time: 9/11/2026 - 23:09
  ********************************************************************/
 #include "baseMetagenCommon.gen.h"
 TypeInfo gi8TypeInfo = {.kind = TYPE_i8, .size = 1, .align=1};
@@ -20,7 +20,6 @@ TypeInfo gshortTypeInfo = {.kind = TYPE_short, .size = 2, .align=2};
 TypeInfo glongTypeInfo = {.kind = TYPE_long, .size = 4, .align=4};
 TypeInfo gboolTypeInfo = {.kind = TYPE_bool, .size = 1, .align=1};
 TypeInfo gvoidTypeInfo = {.kind = TYPE_void, .size = 0, .align=0};
-TypeInfo gstr8TypeInfo = {.kind = TYPE_str8, .size = 16, .align=8};
 TypeInfo gU8ArrayTypeInfo = {.kind = TYPE_U8Array, .size = 16, .align=8};
 TypeInfo *gBaseMetagenTypeInfos[] =
 {
@@ -41,10 +40,30 @@ TypeInfo *gBaseMetagenTypeInfos[] =
     [TYPE_long] = &glongTypeInfo,
     [TYPE_bool] = &gboolTypeInfo,
     [TYPE_void] = &gvoidTypeInfo,
-    [TYPE_str8] = &gstr8TypeInfo,
     [TYPE_U8Array] = &gU8ArrayTypeInfo,
 #ifdef BASE_CORE_TYPES_H
+    [TYPE_str8] = &gstr8TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
     [TYPE_DateTime] = &gDateTimeTypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_U16] = &gU16TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_I16] = &gI16TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_U32] = &gU32TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_I32] = &gI32TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_U64] = &gU64TypeInfo,
+#endif
+#ifdef BASE_CORE_TYPES_H
+    [TYPE_I64] = &gI64TypeInfo,
 #endif
 #ifdef BASE_MATH_H
     [TYPE_vec2f] = &gvec2fTypeInfo,
@@ -54,6 +73,15 @@ TypeInfo *gBaseMetagenTypeInfos[] =
 #endif
 #ifdef BASE_MATH_H
     [TYPE_vec3f] = &gvec3fTypeInfo,
+#endif
+#ifdef BASE_MATH_H
+    [TYPE_vec4f] = &gvec4fTypeInfo,
+#endif
+#ifdef BASE_MATH_H
+    [TYPE_quatf] = &gquatfTypeInfo,
+#endif
+#ifdef BASE_MATH_H
+    [TYPE_mat3f] = &gmat3fTypeInfo,
 #endif
 #ifdef BASE_MATH_H
     [TYPE_range3f] = &grange3fTypeInfo,

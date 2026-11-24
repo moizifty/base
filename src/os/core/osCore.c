@@ -61,3 +61,8 @@ void OSPathSetAttribute(str8 path, OSFileAttributeFlags flags, bool recursive)
         OSFileSetAttributesFromPath(path, flags);
     }
 }
+
+str8 OSGetProgramName(void)
+{
+    return gOSState->thisProcState.binaryName;
+}

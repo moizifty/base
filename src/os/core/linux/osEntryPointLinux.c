@@ -1,7 +1,6 @@
 #include "osCoreLinux.h"
 
-typedef struct CmdLineHashMap CmdLineHashMap;
-void ProgramMain(CmdLineHashMap *);
+void ProgramMain(Str8List *);
 
 int main(int argc, char **argv)
 {

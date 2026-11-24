@@ -1,7 +1,7 @@
 /*********************************************************************
  * Generated File
- * Input: 'src/base/baseStrings.h'
- * Date-Time: 18/10/2026 - 03:16
+ * Input: './src/base/baseStrings.h'
+ * Date-Time: 9/11/2026 - 23:09
  ********************************************************************/
 #ifndef baseStrings_header_guard_h
 #define baseStrings_header_guard_h

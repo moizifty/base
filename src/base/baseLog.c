@@ -232,7 +232,7 @@ str8 logThreadOutputToFile(void)
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
     str8 logDir = OSGetState()->thisProcState.logDirPath;
-    str8 logPath = Str8PushFmt(threadCtx->threadLogArena, "%S/[%S]_log.txt", logDir, baseThreadsGetName());
+    str8 logPath = Str8PushFmt(threadCtx->threadLogArena, "%S/[%S_%S]_log.txt", logDir, OSGetProgramName(), baseThreadsGetName());
 
     return logOutputToFile(threadCtx->threadLogArena, threadCtx->threadLog, logPath);
 }

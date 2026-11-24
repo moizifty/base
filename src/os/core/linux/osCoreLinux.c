@@ -5,7 +5,7 @@
 #include "base/baseMemory.h"
 #include "base/baseThreads.h"
 
-OSState *OSInit(Arena *arena)
+OSState *OSInit(Arena *arena, str8 binaryName)
 {
     if (gOSState == null)
     {
@@ -18,6 +18,7 @@ OSState *OSInit(Arena *arena)
             // OSGetProcessPath, where it finds the path of any process
             // and if passed null it does this process.
             .binaryPath = OSGetProgramPath(arena),
+            .binaryName = binaryName,
             .logDirPath = OSGetProgramLogsDirectory(arena),
             //.logArena = arenaAlloc(BASE_GIGABYTES(2)),
         };

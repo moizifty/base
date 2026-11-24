@@ -1,6 +1,6 @@
 /*********************************************************************
  * Generated File
- * Date-Time: 18/10/2026 - 03:16
+ * Date-Time: 9/11/2026 - 23:09
  ********************************************************************/
 #ifndef BASE_METAGEN_COMMON_GEN_H
 #define BASE_METAGEN_COMMON_GEN_H
@@ -22,26 +22,55 @@
 #define TYPE_long (TYPE_CUSTOM_BEGIN + 14)
 #define TYPE_bool (TYPE_CUSTOM_BEGIN + 15)
 #define TYPE_void (TYPE_CUSTOM_BEGIN + 16)
-#define TYPE_str8 (TYPE_CUSTOM_BEGIN + 17)
-#define TYPE_U8Array (TYPE_CUSTOM_BEGIN + 18)
+#define TYPE_U8Array (TYPE_CUSTOM_BEGIN + 17)
+#define TYPE_str8 (TYPE_CUSTOM_BEGIN + 18)
 #define TYPE_DateTime (TYPE_CUSTOM_BEGIN + 19)
-#define TYPE_vec2f (TYPE_CUSTOM_BEGIN + 20)
-#define TYPE_vec2i (TYPE_CUSTOM_BEGIN + 21)
-#define TYPE_vec3f (TYPE_CUSTOM_BEGIN + 22)
-#define TYPE_range3f (TYPE_CUSTOM_BEGIN + 23)
-#define TYPE_Path (TYPE_CUSTOM_BEGIN + 24)
-#define TYPE_Str8ListNode (TYPE_CUSTOM_BEGIN + 25)
-#define TYPE_Str8List (TYPE_CUSTOM_BEGIN + 26)
-#define TYPE_U16List (TYPE_CUSTOM_BEGIN + 27)
-#define TYPE_U16ListNode (TYPE_CUSTOM_BEGIN + 28)
+#define TYPE_U16 (TYPE_CUSTOM_BEGIN + 20)
+#define TYPE_I16 (TYPE_CUSTOM_BEGIN + 21)
+#define TYPE_U32 (TYPE_CUSTOM_BEGIN + 22)
+#define TYPE_I32 (TYPE_CUSTOM_BEGIN + 23)
+#define TYPE_U64 (TYPE_CUSTOM_BEGIN + 24)
+#define TYPE_I64 (TYPE_CUSTOM_BEGIN + 25)
+#define TYPE_vec2f (TYPE_CUSTOM_BEGIN + 26)
+#define TYPE_vec2i (TYPE_CUSTOM_BEGIN + 27)
+#define TYPE_vec3f (TYPE_CUSTOM_BEGIN + 28)
+#define TYPE_vec4f (TYPE_CUSTOM_BEGIN + 29)
+#define TYPE_quatf (TYPE_CUSTOM_BEGIN + 30)
+#define TYPE_mat3f (TYPE_CUSTOM_BEGIN + 31)
+#define TYPE_range3f (TYPE_CUSTOM_BEGIN + 32)
+#define TYPE_Path (TYPE_CUSTOM_BEGIN + 33)
+#define TYPE_Str8ListNode (TYPE_CUSTOM_BEGIN + 34)
+#define TYPE_Str8List (TYPE_CUSTOM_BEGIN + 35)
+#define TYPE_U16List (TYPE_CUSTOM_BEGIN + 36)
+#define TYPE_U16ListNode (TYPE_CUSTOM_BEGIN + 37)
+global StructType gstr8StructInfo;
+global TypeInfo gstr8TypeInfo;
 global StructType gDateTimeStructInfo;
 global TypeInfo gDateTimeTypeInfo;
+global StructType gU16StructInfo;
+global TypeInfo gU16TypeInfo;
+global StructType gI16StructInfo;
+global TypeInfo gI16TypeInfo;
+global StructType gU32StructInfo;
+global TypeInfo gU32TypeInfo;
+global StructType gI32StructInfo;
+global TypeInfo gI32TypeInfo;
+global StructType gU64StructInfo;
+global TypeInfo gU64TypeInfo;
+global StructType gI64StructInfo;
+global TypeInfo gI64TypeInfo;
 global StructType gvec2fStructInfo;
 global TypeInfo gvec2fTypeInfo;
 global StructType gvec2iStructInfo;
 global TypeInfo gvec2iTypeInfo;
 global StructType gvec3fStructInfo;
 global TypeInfo gvec3fTypeInfo;
+global StructType gvec4fStructInfo;
+global TypeInfo gvec4fTypeInfo;
+global StructType gquatfStructInfo;
+global TypeInfo gquatfTypeInfo;
+global StructType gmat3fStructInfo;
+global TypeInfo gmat3fTypeInfo;
 global StructType grange3fStructInfo;
 global TypeInfo grange3fTypeInfo;
 global StructType gPathStructInfo;
@@ -71,7 +100,6 @@ global TypeInfo gshortTypeInfo;
 global TypeInfo glongTypeInfo;
 global TypeInfo gboolTypeInfo;
 global TypeInfo gvoidTypeInfo;
-global TypeInfo gstr8TypeInfo;
 global TypeInfo gU8ArrayTypeInfo;
 
 

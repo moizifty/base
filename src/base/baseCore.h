@@ -146,17 +146,17 @@ BASE_CREATE_LL_JUST_LIST_FUNC_DECLS_EX(NAME, NODENAME, ELEM)
 #define BASE_CREATE_LL_JUST_LIST_FUNC_DECLS_EX(NAME, NODENAME, ELEM) \
 typedef bool (*NAME##FirstFunc)(NODENAME *node); \
 typedef bool (*NAME##FirstCaptureFunc)(NODENAME *node, void *capture); \
-inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func); \
-inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func); \
+static inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func); \
+static inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func); \
 typedef bool (*NAME##WhereFunc)(NODENAME *node); \
-inline NAME NAME##WhereList(Arena *arena, NAME *l, NAME##WhereFunc func); \
-void NAME##PushNodeLast(NAME *l, NODENAME *node); \
-void NAME##PushNodeFirst(NAME *l, NODENAME *node); \
-void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node); \
-void NAME##PushLast(struct Arena *arena, NAME *l, ELEM value); \
-void NAME##PushFirst(struct Arena *arena, NAME *l, ELEM value); \
-void NAME##PushInsert(struct Arena *arena, NAME *l, NODENAME *prev, ELEM value); \
-ArrayView NAME##FlattenToArray(struct Arena *arena, NAME *l);
+static inline NAME NAME##WhereList(Arena *arena, NAME *l, NAME##WhereFunc func); \
+static inline void NAME##PushNodeLast(NAME *l, NODENAME *node); \
+static inline void NAME##PushNodeFirst(NAME *l, NODENAME *node); \
+static inline void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node); \
+static inline void NAME##PushLast(struct Arena *arena, NAME *l, ELEM value); \
+static inline void NAME##PushFirst(struct Arena *arena, NAME *l, ELEM value); \
+static inline void NAME##PushInsert(struct Arena *arena, NAME *l, NODENAME *prev, ELEM value); \
+static inline ArrayView NAME##FlattenToArray(struct Arena *arena, NAME *l);
 
 #define BASE_CREATE_LL_JUST_NODE_DECLS_EX(NAME, NODENAME, ELEM) \
 typedef struct NAME NAME; \
@@ -173,7 +173,7 @@ BASE_CREATE_LL_JUST_LIST_DECLS_EX(NAME, NODENAME, ELEM) \
 BASE_CREATE_LL_JUST_NODE_DECLS_EX(NAME, NODENAME, ELEM)  \
 
 #define BASE_CREATE_LL_JUST_LIST_DEFS_EX(NAME, NODENAME, ELEM) \
-inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
+static inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
 {\
 	BASE_PTR_LIST_FOREACH(NODENAME, node, l) \
 	{ \
@@ -184,7 +184,7 @@ inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
 	} \
 	return null; \
 }\
-inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func) \
+static inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func) \
 {\
 	BASE_PTR_LIST_FOREACH(NODENAME, node, l) \
 	{ \
@@ -195,7 +195,7 @@ inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFu
 	} \
 	return null; \
 }\
-inline NAME NAME##WhereList(Arena *arena, NAME *l, NAME##WhereFunc func) \
+static inline NAME NAME##WhereList(Arena *arena, NAME *l, NAME##WhereFunc func) \
 { \
 	NAME ret = {0};\
     BASE_PTR_LIST_FOREACH(NODENAME, node, l)\
@@ -207,43 +207,43 @@ inline NAME NAME##WhereList(Arena *arena, NAME *l, NAME##WhereFunc func) \
     }\
     return ret;\
 } \
-inline void NAME##PushNodeLast(NAME *l, NODENAME *node) \
+static inline void NAME##PushNodeLast(NAME *l, NODENAME *node) \
 { \
 	BaseDllNodePushLast(l->first, l->last, node); \
 	l->len += 1; \
 	l->totalSize += sizeof(node->val); \
 } \
-inline void NAME##PushNodeFirst(NAME *l, NODENAME *node) \
+static inline void NAME##PushNodeFirst(NAME *l, NODENAME *node) \
 { \
 	BaseDllNodePushFirst(l->first, l->last, node); \
 	l->len += 1; \
 	l->totalSize += sizeof(node->val); \
 } \
-inline void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node) \
+static inline void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node) \
 { \
 	BaseDllNodeInsert(l->first, l->last, prev, node); \
 	l->len += 1; \
 	l->totalSize += sizeof(node->val); \
 } \
-inline void NAME##PushLast(struct Arena *arena, NAME *l, ELEM value) \
+static inline void NAME##PushLast(struct Arena *arena, NAME *l, ELEM value) \
 { \
 	NODENAME *n = arenaPush(arena, sizeof(NODENAME)); \
 	n->val = value; \
 	NAME##PushNodeLast(l, n); \
 } \
-inline void NAME##PushFirst(struct Arena *arena, NAME *l, ELEM value) \
+static inline void NAME##PushFirst(struct Arena *arena, NAME *l, ELEM value) \
 { \
 	NODENAME *n = arenaPush(arena, sizeof(NODENAME)); \
 	n->val = value; \
 	NAME##PushNodeFirst(l, n); \
 } \
-inline void NAME##PushInsert(struct Arena *arena, NAME *l, NODENAME *prev, ELEM value) \
+static inline void NAME##PushInsert(struct Arena *arena, NAME *l, NODENAME *prev, ELEM value) \
 { \
 	NODENAME *n = arenaPush(arena, sizeof(NODENAME)); \
 	n->val = value; \
 	NAME##InsertNode(l, prev, n); \
 } \
-inline ArrayView NAME##FlattenToArray(struct Arena *arena, NAME *l) \
+static inline ArrayView NAME##FlattenToArray(struct Arena *arena, NAME *l) \
 { \
 	ArrayView view = {0}; \
 	view.data = arenaPushNoZero(arena, l->totalSize); \
@@ -284,17 +284,17 @@ typedef struct NAME \
 }NAME; \
 typedef bool (*NAME##FirstFunc)(NODENAME *node); \
 typedef bool (*NAME##FirstCaptureFunc)(NODENAME *node, void *capture); \
-inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func); \
-inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func); \
+static inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func); \
+static inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func); \
 typedef bool (*NAME##WhereFunc)(NODENAME *node); \
-inline ArrayView NAME##WhereArray(Arena *arena, NAME *l, NAME##WhereFunc func); \
-inline void NAME##PushNodeLast(NAME *l, NODENAME *node); \
-inline void NAME##PushNodeFirst(NAME *l, NODENAME *node); \
-inline void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node); \
-inline struct NODENAME *NAME##PopNodeLast(NAME *l);
+static inline ArrayView NAME##WhereArray(Arena *arena, NAME *l, NAME##WhereFunc func); \
+static inline void NAME##PushNodeLast(NAME *l, NODENAME *node); \
+static inline void NAME##PushNodeFirst(NAME *l, NODENAME *node); \
+static inline void NAME##InsertNode(NAME *l, NODENAME *prev, NODENAME *node); \
+static inline struct NODENAME *NAME##PopNodeLast(NAME *l);
 
 #define BASE_CREATE_EFFICIENT_LL_DEFS(NAME, NODENAME) \
-inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
+static inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
 { \
 	BASE_PTR_LIST_FOREACH(NODENAME, node, l) \
 	{ \
@@ -305,7 +305,7 @@ inline NODENAME *NAME##First(NAME *l, NAME##FirstFunc func) \
 	} \
 	return null; \
 } \
-inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func) \
+static inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFunc func) \
 { \
 	BASE_PTR_LIST_FOREACH(NODENAME, node, l) \
 	{ \
@@ -316,7 +316,7 @@ inline NODENAME *NAME##FirstCapture(NAME *l, void *capture, NAME##FirstCaptureFu
 	} \
 	return null; \
 } \
-inline ArrayView NAME##WhereArray(Arena *arena, NAME *l, NAME##WhereFunc func)\
+static inline ArrayView NAME##WhereArray(Arena *arena, NAME *l, NAME##WhereFunc func)\
 { \
     ArrayView view = {0};\
     ArrayView viewTemp = {0};\
@@ -339,19 +339,19 @@ inline ArrayView NAME##WhereArray(Arena *arena, NAME *l, NAME##WhereFunc func)\
     baseTempEnd(temp);\
     return view;\
 }\
-inline void NAME##PushNodeLast(NAME *l, struct NODENAME *node) \
+static inline void NAME##PushNodeLast(NAME *l, struct NODENAME *node) \
 { \
 	BasePtrListNodePushLast(l, node); \
 } \
-inline void NAME##PushNodeFirst(NAME *l, struct NODENAME *node) \
+static inline void NAME##PushNodeFirst(NAME *l, struct NODENAME *node) \
 { \
 	BasePtrListNodePushFirst(l, node); \
 } \
-inline void NAME##InsertNode(NAME *l, struct NODENAME *prev, struct NODENAME *node) \
+static inline void NAME##InsertNode(NAME *l, struct NODENAME *prev, struct NODENAME *node) \
 { \
 	BasePtrListNodeInsert(l, prev, node); \
 } \
-inline struct NODENAME *NAME##PopNodeLast(NAME *l) \
+static inline struct NODENAME *NAME##PopNodeLast(NAME *l) \
 { \
 	if (BASE_ANY_PTR(l)) \
 	{ \

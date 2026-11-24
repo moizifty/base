@@ -22,8 +22,8 @@
 typedef struct OSProcessState
 {
     str8 binaryPath;
+    str8 binaryName;
     str8 logDirPath;
-
     // Arena *logArena;
     // struct Log *processLog;
 }OSProcessState;
@@ -162,7 +162,7 @@ typedef struct OSExceptionInfo
 #error Platform not defined
 #endif
 
-OSState *OSInit(Arena *arena);
+OSState *OSInit(Arena *arena, str8 progName);
 OSState *OSGetState(void);
 
 bool OSHandleEquals(OSHandle a, OSHandle b);
@@ -216,6 +216,7 @@ Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive);
 
 // process
 str8 OSGetProgramPath(Arena *arena);
+str8 OSGetProgramName(void);
 str8 OSGetProgramDirectory(Arena *arena);
 str8 OSGetProgramLogsDirectory(Arena *arena);
 // bool OSRunProcessEx(struct Arena *arena, str8 app, str8 args, void *peb, str8 *outStr, str8 *errStr);
