@@ -13,7 +13,7 @@ void termDrawLine(vec2i start, vec2i end, i32 ch)
     i64 dx = end.x - start.x;
     i64 dy = end.y - start.y;
 
-    i64 step = max(llabs(dx), llabs(dy));
+    i64 step = BASE_MAX(llabs(dx), llabs(dy));
     f64 stepX = (f64)dx / (f64)step;
     f64 stepY = (f64)dy / (f64)step;
 

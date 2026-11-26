@@ -1,7 +1,9 @@
 #ifndef OS_CORE_H
 #define OS_CORE_H
 
+#include "base/baseCore.h"
 #include "base/baseCoreTypes.h"
+#include "base/baseStrings.h"
 #include "base/baseMath.h"
 
 #ifndef arenaReserveImpl
@@ -46,6 +48,12 @@ typedef struct OSHandle
     struct OSHandle *next;
     struct OSHandle *prev;
 }OSHandle;
+
+typedef struct OSPipe
+{
+    OSHandle read;
+    OSHandle write;
+}OSPipe;
 
 typedef enum OSFileAccessFlags
 {
@@ -154,6 +162,38 @@ typedef struct OSExceptionInfo
     u32 _placeholder;
 }OSExceptionInfo;
 
+typedef struct OSEnvironVar
+{
+    str8 key;
+    str8 value;
+}OSEnvironVar;
+
+BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(OSEnvironVarArray, OSEnvironVar)
+
+typedef enum OSStdioKind
+{
+    OS_STDIO_INHERIT,
+    OS_STDIO_PIPE,
+    OS_STDIO_FILE,
+    OS_STDIO_MERGE,
+}OSStdioKind;
+
+typedef struct OSStdio
+{
+    OSStdioKind kind;
+    OSHandle handle;
+}OSStdio;
+
+typedef struct OSProcessOpenInfo
+{
+    str8 app;
+    Str8Array args;
+    OSEnvironVarArray *env;
+
+    OSStdio out;
+    OSStdio err;
+}OSProcessOpenInfo;
+
 #if OS_WIN32 == 1
 #include "win32/osCoreWin32.h"
 #elif OS_LINUX == 1
@@ -186,7 +226,9 @@ void OSFileWriteFmt(OSHandle fileHandle, char *fmt, ...);
 OSFileAttributeFlags OSFileGetAttributesFromPath(str8 path);
 void OSFileSetAttributesFromPath(str8 path, OSFileAttributeFlags flags);
 
-U8Array OSFileReadAll(struct Arena *arena, str8 path);
+u64 OSFileRead(OSHandle handle, U8Array buffer);
+U8Array OSFileReadAll(struct Arena *arena, OSHandle handle);
+U8Array OSFileReadAllPath(struct Arena *arena, str8 path);
 bool OSFileWriteAll(str8 path, U8Array bytes, bool createLeadingDir, bool overwrite);
 bool OSFileWriteAllStr8(str8 path, str8 str, bool createLeadingDir, bool overwrite);
 bool OSFileCopy(str8 path, str8 dest, bool overwrite);
@@ -199,6 +241,7 @@ u64 OSGetFileSize(str8 path);
 u64 OSGetFileSizeFromHandle(OSHandle handle);
 str8 OSGetFull9Path(struct Arena *arena, str8 path);
 bool OSPathCopy(str8 path, str8 dest, bool overwrite, bool recursive);
+bool OSPathMatch(str8 path, str8 pattern);
 
 bool OSFileDelete(str8 path);
 bool OSDirectoryDelete(str8 path, bool recursive);
@@ -219,11 +262,18 @@ str8 OSGetProgramPath(Arena *arena);
 str8 OSGetProgramName(void);
 str8 OSGetProgramDirectory(Arena *arena);
 str8 OSGetProgramLogsDirectory(Arena *arena);
-// bool OSRunProcessEx(struct Arena *arena, str8 app, str8 args, void *peb, str8 *outStr, str8 *errStr);
-OSHandle OSProcessOpen(struct Arena *arena, str8 app, str8 args, void *environment);
+
 void OSProcessClose(OSHandle procHandle);
 void OSProcessWait(OSHandle procHandle); //wait on it to finish
 bool OSProcessReadStdoutStderr(struct Arena *arena, OSHandle procHandle, str8 *stdoutStr, str8 *stderrStr);
+
+OSHandle OSProcessOpen(struct Arena *arena, OSProcessOpenInfo info);
+OSHandle OSProcessOpenShell(struct Arena *arena, OSProcessOpenInfo info);
+
+OSPipe OSPipeOpen();
+void OSPipeClose(OSPipe pipe);
+void OSPipeCloseRead(OSPipe pipe);
+void OSPipeCloseWrite(OSPipe pipe);
 
 OSHandle OSDynamicLibraryOpen(str8 name);
 void *OSDynamicLibraryGetExportAddress(OSHandle dynLib, str8 name);
@@ -237,7 +287,9 @@ u64 OSGetPerformanceCounter(void);
 u64 OSGetPerformanceFrequency(void);
 
 f64 OSConvertPerformanceCounterToMillisecondsF64(u64 counter);
+
 //env
+OSEnvironVarArray OSGetEnvironment(Arena *arena);
 str8 OSGetEnvironmentVar(Arena *arena, str8 var);
 
 // other

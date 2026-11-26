@@ -1,6 +1,9 @@
+#include "bssCore.h"
 #include "bssParser.h"
 #include "bssInterp.h"
 #include "bssBuiltins.h"
+#include "bssScope.h"
+#include <stdbool.h>
 
 void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, char *fmt, ...)
 {
@@ -957,6 +960,23 @@ bool bssInterpreterInterpParsed(BssInterp *interp)
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("pathexists"), 1, bssBuiltinPathexists);
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("copypath"), 1, bssBuiltinCopypath);
     bssBuiltinFunctionPushEntry(interp, STR8_LIT("deletepath"), 1, bssBuiltinDeletepath);
+
+    BssValueList values = {0};
+
+    BssScope *osInfoValScope = bssAllocScope(interp->currScope->scopeArena, null, false);
+
+    BssSymTableSlotEntry *entry = BSS_SYMTABLE_SLOT_ENTRY_ZERO;
+    bssScopePushEntry(osInfoValScope, STR8("win"), &entry, false);
+    entry->value = bssAllocValueBool(interp->currScope->scopeArena, OS_WIN32 == 1);
+
+    bssScopePushEntry(osInfoValScope, STR8("linux"), &entry, false);
+    entry->value = bssAllocValueBool(interp->currScope->scopeArena, OS_LINUX == 1);
+
+    BssValue *osInfoVal = bssAllocValueObj(interp->currScope->scopeArena, osInfoValScope);
+
+    BssSymTableSlotEntry *osEntry = BSS_SYMTABLE_SLOT_ENTRY_ZERO;
+    bssScopePushEntry(interp->currScope, STR8("os"), &osEntry, false);
+    osEntry->value = osInfoVal;
 
     bool result = true;
     BASE_LIST_FOREACH(BssAstTopLevel, toplevel, interp->parser->file->toplevels)

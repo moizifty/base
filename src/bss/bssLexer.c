@@ -69,6 +69,7 @@ u8 bssLexerPeekChar(BssInterp *interp)
 BssTok bssLexerLexNextTok(BssInterp *interp)
 {
 LEX_START:
+    null;
     u8 *bufEnd = interp->lexer->buffer.data + interp->lexer->buffer.len;
     while ((interp->lexer->currLocInBuffer < bufEnd) && 
             (isspace(*interp->lexer->currLocInBuffer) || (*interp->lexer->currLocInBuffer == '\0')))
@@ -258,7 +259,7 @@ bool bssLexerFromBuffer(BssInterp *interp, U8Array buf)
 }
 bool bssLexerLexFile(BssInterp *interp, str8 file)
 {
-    U8Array buf = OSFileReadAll(interp->arena, file);
+    U8Array buf = OSFileReadAllPath(interp->arena, file);
 
     bool result = false;
     if (BASE_ANY(buf))

@@ -11,7 +11,7 @@ void ProgramMain(Str8List *);
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 #include <DbgHelp.h>
-static inline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
+baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
 {
     logThreadErrorFmt("Program encountered an exception(0x%x).", exceptionInfo->ExceptionRecord->ExceptionCode);
 

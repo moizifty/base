@@ -37,7 +37,7 @@ bool OSFileWriteAll(str8 path, U8Array bytes, bool createLeadingDir, bool overwr
     OSHandle handle = OSFileOpen(path, createLeadingDir, OS_FILEACCESS_WRITE, (overwrite) ? OS_FILECREATION_CREATE_OVERRITE : OS_FILECREATION_CREATE_NEW);
     OSFileWrite(handle, bytes.data, bytes.len);
     OSFileClose(handle);
-    return true;
+    return handle._u64 != 0;
 }
 bool OSFileWriteAllStr8(str8 path, str8 str, bool createLeadingDir, bool overwrite)
 {
@@ -60,6 +60,43 @@ void OSPathSetAttribute(str8 path, OSFileAttributeFlags flags, bool recursive)
     {
         OSFileSetAttributesFromPath(path, flags);
     }
+}
+
+Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
+{
+    Str8List ret = {0};
+
+#if OS_WIN32 == 1
+    str8 searchPath = (recursive) ? Str8PushFmt(arena, "%S\\*", dir) : Str8PushFmt(arena, "%S\\%S", dir, pattern);
+#elif OS_LINUX == 1
+    str8 searchPath = dir;
+#endif
+
+    OSFileFindIter *findIter = OSFindFileBegin(arena, searchPath, null);
+    for(OSFileInfo fileInfo = {0}; OSFindFileNext(arena, findIter, &fileInfo); )
+    {
+        if (fileInfo.attrs & OS_FILEATTR_DIR)
+        {
+            if (recursive)
+            {
+                str8 subDirPath = Str8PushFmt(arena, "%S/%S", dir, fileInfo.name);
+                Str8List subDirList = OSGetFilePaths(arena, subDirPath, pattern, recursive);
+
+                Str8ListPushListLast(arena, &ret, &subDirList);
+            }
+        }
+        else
+        {
+            if (OSPathMatch(fileInfo.name, pattern))
+            {
+                Str8ListPushLastFmt(arena, &ret, "%S/%S", dir, fileInfo.name);
+            }
+        }
+    }
+
+    OSFindFileEnd(findIter);
+
+    return ret;
 }
 
 str8 OSGetProgramName(void)

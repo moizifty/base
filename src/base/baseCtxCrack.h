@@ -12,7 +12,6 @@
 #  define OS_MAC 1
 # elif defined(__gnu_linux__)
 #  define OS_LINUX 1
-#  define _DEFAULT_SOURCE
 # elif defined(_WIN32)
 #  define OS_WIN32 1
 # else

@@ -20,6 +20,7 @@
 #endif
 
 #define global extern
+#define baseinline static inline
 #if OS_WIN32 == 1
 #pragma section(".ronly", read)
 #pragma comment(linker, "/SECTION:.ronly,R")

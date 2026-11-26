@@ -64,7 +64,7 @@ BssTokArray BssTokChunkListFlattenToArray(Arena *arena, BssTokChunkList *l)
 
 bool bssLexerInitFromFile(BSSInterpretorState *iState, str8 filePath)
 {
-    U8Array buffer = OSFileReadAll(iState->lexerArena, filePath);
+    U8Array buffer = OSFileReadAllPath(iState->lexerArena, filePath);
     if(buffer.data == null)
     {
         return false;

@@ -785,7 +785,7 @@ Font fontTTFParseFromFile(Arena *arena, str8 file)
     Font ret = {0};
     FontTTFParsedFont parsed = {0};
 
-    U8Array fileContents = OSFileReadAll(arena, file);
+    U8Array fileContents = OSFileReadAllPath(arena, file);
     if (BASE_ANY(fileContents))
     {
         ret = fontTTFParseFromU8Array(arena, fileContents);

@@ -132,7 +132,7 @@ CTokArray CTokChunkListFlattenToArray(Arena *arena, CTokChunkList *l)
 CLexerState baseCLexerInitFromFile(Arena *arena, str8 filePath)
 {
     CLexerState ret = {0};
-    U8Array buffer = OSFileReadAll(arena, filePath);
+    U8Array buffer = OSFileReadAllPath(arena, filePath);
 
     ret = baseCLexerInitFromBuffer(buffer);
     ret.filePath = filePath;

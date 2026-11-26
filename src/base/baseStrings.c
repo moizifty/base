@@ -1,3 +1,4 @@
+#include "base/baseCoreTypes.h"
 #include "baseCore.h"
 #include "baseMemory.h"
 #include "baseStrings.h"
@@ -296,9 +297,9 @@ str8 Str8ListNodeJoin(Arena *arena, Str8ListNode *node, Str8ListJoinParams *opti
 
     return Str8ListJoin(arena, &list, optionals);
 }
-ArrayView Str8ListFlattenToArray(Arena *arena, Str8List *l)
+Str8Array Str8ListFlattenToArray(Arena *arena, Str8List *l)
 {
-    ArrayView view = {0};
+    Str8Array view = {0};
 	view.data = arenaPushNoZero(arena, l->totalSize);
 	view.len = l->len;
 	i64 i = 0;

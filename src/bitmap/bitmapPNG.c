@@ -295,7 +295,7 @@ Bitmap bitmapFromPNGPath(Arena *arena, str8 file)
     Bitmap bm = {0};
     ArenaTemp temp = baseTempBegin(&arena, 1);
     {
-        U8Array fileBytes = OSFileReadAll(temp.arena, file);
+        U8Array fileBytes = OSFileReadAllPath(temp.arena, file);
 
         if(fileBytes.data != null)
         {

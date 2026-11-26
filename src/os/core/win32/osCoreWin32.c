@@ -6,6 +6,8 @@
 #include "..\..\..\base\baseMemory.h"
 #include "..\..\..\base\baseThreads.h"
 #include "base/baseLog.h"
+#include "base/baseStrings.h"
+#include "base/baseThreads.h"
 
 OSKey gOSWin32VKToOSKeyTable[256] = 
 {
@@ -197,8 +199,7 @@ OSHandle OSFileOpen(str8 path, bool createLeadingDir, OSFileAccessFlags accessFl
     if (createLeadingDir)
     {
         str8 dirName = Str8ChopPastLastSlash(path);
-
-        if(!OSPathExists(dirName))
+        if (dirName.len > 0 && dirName.len < path.len && !OSPathExists(dirName))
         {
             OSCreateDirectory(dirName, true);
         }
@@ -275,7 +276,36 @@ void OSFileWriteFmt(OSHandle fileHandle, char *fmt, ...)
 
     va_end(va);
 }
-U8Array OSFileReadAll(Arena *arena, str8 path)
+
+U8Array OSFileReadAll(Arena *arena, OSHandle handle)
+{
+    HANDLE h = (HANDLE)handle._u64;
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+    
+    U8ChunkList chunkList = {0};
+
+    u8 buf[BASE_KILOBYTES(4)];
+    DWORD readBytes = 0;
+
+    while (true)
+    {
+        if (ReadFile(h, buf, BASE_ARRAY_SIZE(buf), &readBytes, null) && readBytes > 0)
+        {
+            U8ChunkListPushStr8Last(temp.arena, &chunkList, baseStr8(buf, readBytes));
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    U8Array final = U8ChunkListFlattenToArray(arena, &chunkList);
+
+    baseTempEnd(temp);
+
+    return final;
+}
+U8Array OSFileReadAllPath(Arena *arena, str8 path)
 {
     HANDLE fileHandle = CreateFileA((char *)path.data, 
                                     FILE_GENERIC_READ, 
@@ -604,10 +634,18 @@ OSFileFindIter *OSFindFileBegin(struct Arena *arena, str8 path, OSFileFindOption
     OSFileFindIter *findIter = (OSFileFindIter *) findFileData;
     findFileData->optParams = (opt == null) ? (OSFileFindOptionalParams){0} : *opt;
 
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+
     if (path.len > 0)
     {
+        if (OSPathIsDirectory(path))
+        {
+            path = Str8PushFmt(temp.arena, "%S/*", path);
+        }
         findFileData->handle = FindFirstFileA((LPCSTR) path.data, &findFileData->findData);
     }
+
+    arenaTempEnd(temp);
     return findIter;
 }
 
@@ -659,44 +697,16 @@ void OSFindFileEnd(OSFileFindIter *iter)
     }
 }
 
-Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
+bool OSPathMatch(str8 path, str8 pattern)
 {
-    Str8List ret = {0};
+    ArenaTemp temp = baseTempBegin(null, 0);
 
-    str8 searchPath = (recursive) ? Str8PushFmt(arena, "%S\\*", dir) : Str8PushFmt(arena, "%S\\%S", dir, pattern);
+    str16 pathw = Str16FromFromStr8(temp.arena, path);
+    str16 patternw = Str16FromFromStr8(temp.arena, pattern);
+    bool result = PathMatchSpecW(pathw.data, patternw.data);
 
-    OSFileFindIter *findIter = OSFindFileBegin(arena, searchPath, null);
-    for(OSFileInfo fileInfo = {0}; OSFindFileNext(arena, findIter, &fileInfo); )
-    {
-        if (fileInfo.attrs & OS_FILEATTR_DIR)
-        {
-            if (recursive)
-            {
-                str8 subDirPath = Str8PushFmt(arena, "%S\\%S", dir, fileInfo.name);
-                Str8List subDirList = OSGetFilePaths(arena, subDirPath, pattern, recursive);
-
-                Str8ListPushListLast(arena, &ret, &subDirList);
-            }
-        }
-        else
-        {
-            if (recursive)
-            {
-                if (PathMatchSpecA((LPCSTR) fileInfo.name.data, (LPSTR) pattern.data))
-                {
-                    Str8ListPushLastFmt(arena, &ret, "%S\\%S", dir, fileInfo.name);
-                }
-            }
-            else 
-            {
-                Str8ListPushLastFmt(arena, &ret, "%S\\%S", dir, fileInfo.name);
-            }
-        }
-    }
-
-    OSFindFileEnd(findIter);
-
-    return ret;
+    baseTempEnd(temp);
+    return result;
 }
 
 //process
@@ -741,57 +751,6 @@ str8 OSGetProgramLogsDirectory(Arena *arena)
     return Str8ListJoin(arena, &strs, null);
 }
 
-OSHandle OSProcessOpen(struct Arena *arena, str8 app, str8 args, void *environment)
-{
-    OSHandle handle = {._u64 = (u64)INVALID_HANDLE_VALUE};
-
-    SECURITY_ATTRIBUTES sa = 
-    {
-         .nLength = sizeof(SECURITY_ATTRIBUTES), 
-         .lpSecurityDescriptor = NULL, 
-         .bInheritHandle = true, 
-    };
-
-    HANDLE stdoutPread, stdoutPwrite;
-    HANDLE stderrPread, stderrPwrite;
-
-    // Create named pipes for stdout and stderr
-    if (!CreatePipe(&stdoutPread, &stdoutPwrite, &sa, 0) ||
-        !CreatePipe(&stderrPread, &stderrPwrite, &sa, 0)) 
-    {
-        return handle;
-    }
-
-    SetHandleInformation(stdoutPread, HANDLE_FLAG_INHERIT, 0);
-    SetHandleInformation(stderrPread, HANDLE_FLAG_INHERIT, 0);
-
-    STARTUPINFOA si = 
-    { 
-         .cb = sizeof(STARTUPINFOA),
-         .hStdOutput = stdoutPwrite,
-         .hStdError = stderrPwrite,
-         .dwFlags = STARTF_USESTDHANDLES,
-    };
-
-    // Launch the child process
-    PROCESS_INFORMATION pi = {0};
-    if (CreateProcessA((app.len == 0) ? null : (LPSTR) app.data, args.len == 0 ? null : (LPSTR) args.data, NULL, NULL, TRUE, 0, environment, NULL, &si, &pi)) 
-    {
-        OSProcessWin32 *proc = arenaPushType(arena, OSProcessWin32);
-        proc->procInfo = pi;
-        proc->stdoutReadPipe = stdoutPread;
-        proc->stderrReadPipe = stderrPread;
-        proc->running = true;
-
-        handle._u64 = (u64)proc;
-    }
-    
-    // Close the read handles for the pipes
-    CloseHandle(stdoutPwrite);
-    CloseHandle(stderrPwrite);
-
-    return handle;
-}
 void OSProcessWait(OSHandle procHandle)
 {
     if (OSIsHandleValid(procHandle))
@@ -816,6 +775,144 @@ void OSProcessClose(OSHandle procHandle)
         CloseHandle(proc->procInfo.hProcess);
         CloseHandle(proc->procInfo.hThread);
     }
+}
+
+OSHandle OSProcessOpen(struct Arena *arena, OSProcessOpenInfo info)
+{
+    OSHandle handle = {._u64 = (u64) INVALID_HANDLE_VALUE};
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    Str8List argsList = {0};
+    Str8ListPushLastFmt(temp.arena, &argsList, "\"%S\"", info.app);
+
+    char *args = null;
+    for (u64 i = 0; i < info.args.len; i++)
+    {
+        Str8ListPushLastFmt(temp.arena, &argsList, "\"%S\"", info.args.data[i]);
+    }
+
+    args = (char*)Str8ListJoin(temp.arena, &argsList, &(Str8ListJoinParams){.sep = STR8(" ")}).data;
+
+    char *envBlock = null;
+    if (info.env != null)
+    {
+        if (BASE_ANY(*info.env))
+        {
+            U8ChunkList envList = {0};
+            for (u64 i = 0; i < info.env->len; i++)
+            {
+                U8ChunkListPushStr8Last(temp.arena, &envList, Str8PushFmt(temp.arena, "%S=%S", info.env->data[i].key, info.env->data[i].value));
+                U8ChunkListPushLast(temp.arena, &envList, 0);
+            }
+            U8ChunkListPushLast(temp.arena, &envList, 0);
+
+            envBlock = (char*)U8ChunkListFlattenToArray(temp.arena, &envList).data;
+        }
+        else
+        {
+            envBlock = "\0\0";
+        }
+    }
+
+    typedef struct FDMapping
+    {
+        HANDLE fd;
+        HANDLE new;
+        OSStdio stdio;
+    }FDMapping;
+
+    FDMapping mappings[] = {{.fd = GetStdHandle(STD_OUTPUT_HANDLE), .stdio = info.out}, {.fd = GetStdHandle(STD_ERROR_HANDLE), .stdio = info.err}};
+
+    for (u64 i = 0; i < BASE_ARRAY_SIZE(mappings); i++)
+    {
+        FDMapping mapping = mappings[i];
+
+        HANDLE givenFd = (HANDLE)mapping.stdio.handle._u64;
+        switch (mapping.stdio.kind)
+        {
+            case OS_STDIO_INHERIT:
+            {
+                DuplicateHandle(GetCurrentProcess(), mapping.fd, GetCurrentProcess(), &mappings[i].new, 0, true, DUPLICATE_SAME_ACCESS);
+            }break;
+
+            case OS_STDIO_PIPE:
+            case OS_STDIO_FILE:
+            {
+                DuplicateHandle(GetCurrentProcess(), givenFd, GetCurrentProcess(), &mappings[i].new, 0, true, DUPLICATE_SAME_ACCESS);
+            }break;
+
+            case OS_STDIO_MERGE:
+            {
+                mappings[1].new = mappings[0].new;
+            }break;
+        }
+    }
+
+    STARTUPINFOA si = 
+    { 
+         .cb = sizeof(STARTUPINFOA),
+         .hStdOutput = mappings[0].new,
+         .hStdError = mappings[1].new,
+         .dwFlags = STARTF_USESTDHANDLES,
+    };
+
+    PROCESS_INFORMATION procInfo;
+    if (CreateProcessA(null, args, null, null, true, 0, envBlock, null, &si, &procInfo))
+    {
+        OSProcessWin32 *proc = arenaPushType(arena, OSProcessWin32);
+        proc->procInfo = procInfo;
+        proc->running = true;
+        
+        handle._u64 = (u64)proc;
+
+        CloseHandle(proc->procInfo.hThread);
+    }
+
+    CloseHandle(mappings[0].new);
+    if (mappings[1].new != mappings[0].new)
+    {
+        CloseHandle(mappings[1].new);
+    }
+
+    baseTempEnd(temp);
+
+    return handle;
+}
+OSHandle OSProcessOpenShell(struct Arena *arena, OSProcessOpenInfo info)
+{
+    OSProcessOpenInfo i = info;
+    i.app = STR8("cmd.exe");
+    i.args = ARRAY_VIEW(Str8Array, str8, STR8("/d"), STR8("/s"), STR8("/c"), info.app);
+
+    return OSProcessOpen(arena, i);
+}
+
+OSPipe OSPipeOpen()
+{
+    OSPipe p = {0};
+    HANDLE read = INVALID_HANDLE_VALUE;
+    HANDLE write = INVALID_HANDLE_VALUE;
+
+    CreatePipe(&read, &write, null, 0);
+
+    p.read._u64 = (u64)read;
+    p.write._u64 = (u64)write;
+    return p;
+}
+void OSPipeClose(OSPipe pipe)
+{
+    OSPipeCloseRead(pipe);
+    OSPipeCloseWrite(pipe);
+}
+void OSPipeCloseRead(OSPipe pipe)
+{
+    HANDLE h = (HANDLE)pipe.read._u64;
+    CloseHandle(h);
+}
+void OSPipeCloseWrite(OSPipe pipe)
+{
+    HANDLE h = (HANDLE)pipe.write._u64;
+    CloseHandle(h);
 }
 
 bool OSProcessReadStdoutStderr(struct Arena *arena, OSHandle procHandle, str8 *stdoutStr, str8 *stderrStr)

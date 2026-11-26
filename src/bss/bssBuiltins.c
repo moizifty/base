@@ -1,4 +1,6 @@
+#include "base/baseCore.h"
 #include "base/baseMemory.h"
+#include "base/baseStrings.h"
 #include "base/baseThreads.h"
 #include "os/core/osCore.h"
 
@@ -43,29 +45,44 @@ BSS_BUILTIN_FUNCTION_DEF(Run)
         {
             ArenaTemp temp = baseTempBegin(&interp->arena, 1);
             {
-                str8 command = Str8PushFmt(temp.arena, "cmd.exe /q /k \"@echo off && %S\"", argValue->str);
+                str8 command = argValue->str; //Str8PushFmt(temp.arena, "cmd.exe /q /k \"@echo off && %S\"", argValue->str);
 
-                OSHandle procHandle = OSProcessOpen(temp.arena, STR8_LIT(""), command, null);
+                OSPipe stdoutPipe = OSPipeOpen();
+                OSPipe stderrPipe = OSPipeOpen();
 
-                str8 stdoutStr = STR8_EMPTY;
-                str8 stderrStr = STR8_EMPTY;
+                OSProcessOpenInfo processInfo = 
+                {
+                    .app = command,
+                    .env = null,
+                    .out = {.kind = OS_STDIO_PIPE, .handle = stdoutPipe.write},
+                    .err = {.kind = OS_STDIO_MERGE},
+                };
+
+                OSHandle procHandle = OSProcessOpenShell(temp.arena, processInfo);
+                
+                OSPipeCloseWrite(stdoutPipe);
+                OSPipeCloseWrite(stderrPipe);
+
+                U8Array stdoutContent = OSFileReadAll(temp.arena, stdoutPipe.read);
+                U8Array stderrContent = OSFileReadAll(temp.arena, stderrPipe.read);
+
+
                 Str8List outStrList = {0};
                 Str8List errStrList = {0};
-                while(OSProcessReadStdoutStderr(temp.arena, procHandle, &stdoutStr, &stderrStr))
+                if (BASE_ANY(stdoutContent))
                 {
-                    if (!BASE_NULL_OR_EMPTY(stdoutStr))
-                    {
-                        Str8ListPushLast(temp.arena, &outStrList, stdoutStr);
-                    }
+                    Str8ListPushLast(temp.arena, &outStrList, baseStr8(stdoutContent.data, stdoutContent.len));
+                }
 
-                    if (!BASE_NULL_OR_EMPTY(stderrStr))
-                    {
-                        Str8ListPushLast(temp.arena, &errStrList, stderrStr);
-                    }
+                if (BASE_ANY(stderrContent))
+                {
+                    Str8ListPushLast(temp.arena, &errStrList, baseStr8(stderrContent.data, stderrContent.len));
                 }
 
                 OSProcessWait(procHandle);
                 OSProcessClose(procHandle);
+                OSPipeCloseRead(stdoutPipe);
+                OSPipeCloseRead(stderrPipe);
 
                 value = bssAllocValueObj(scopeArena, bssAllocScope(scopeArena, null, false));
 

@@ -2,6 +2,7 @@
 #define BASE_STRING_H
 
 #include <stdarg.h>
+#include "base/baseCore.h"
 #include "baseCoreTypes.h"
 #include "baseMetagen.h"
 
@@ -20,6 +21,8 @@
 // because i need custom behaviour for strlists
 typedef struct Str8ListNode Str8ListNode;
 typedef struct Str8List Str8List;
+
+BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(Str8Array, str8)
 
 metagen_introspect()
 typedef struct Str8ListNode
@@ -181,7 +184,7 @@ void Str8ListPushListLast(Arena *arena, Str8List *l, Str8List* a);
 u64 Str8ListFindFirst(Str8List *l, str8 needle, StrMatchFlags flags);
 str8 Str8ListJoin(Arena *arena, Str8List *l, Str8ListJoinParams *optionals);
 str8 Str8ListNodeJoin(Arena *arena, Str8ListNode *node, Str8ListJoinParams *optionals);
-ArrayView Str8ListFlattenToArray(Arena *arena, Str8List *l);
+Str8Array Str8ListFlattenToArray(Arena *arena, Str8List *l);
 
 // strings
 str8 baseStr8(u8 *bytes, u64 size);
