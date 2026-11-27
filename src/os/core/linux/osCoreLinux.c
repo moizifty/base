@@ -7,6 +7,7 @@
 #include "base/baseMemory.h"
 #include "base/baseThreads.h"
 #include <asm-generic/errno-base.h>
+#include <bits/time.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <fnmatch.h>
@@ -19,6 +20,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 extern char **environ;
@@ -699,10 +701,11 @@ str8 OSGetEnvironmentVar(Arena *arena, str8 var)
 
 DateTime OSGetLocalTime(void)
 {
-    time_t now = time(null);
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
     struct tm local;
 
-    localtime_r(&now, &local);
+    localtime_r(&ts.tv_sec, &local);
 
     return (DateTime)
     {
@@ -713,6 +716,6 @@ DateTime OSGetLocalTime(void)
         .hour = (u8)local.tm_hour,
         .min = (u8)local.tm_min,
         .sec = (u8)local.tm_sec,
-        .milli = (u16)0, //todo get milliseconds
+        .milli = (u16)(ts.tv_nsec / 1000000),
     };
 }
