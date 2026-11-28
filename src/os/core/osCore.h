@@ -222,7 +222,7 @@ void OSFileWrite(OSHandle fileHandle, u8 *bytes, u64 numBytes);
 void OSFileWriteStr8(OSHandle fileHandle, str8 str);
 void OSFileWriteU32(OSHandle fileHandle, u32 n);
 void OSFileWriteU64(OSHandle fileHandle, u64 n);
-void OSFileWriteFmt(OSHandle fileHandle, char *fmt, ...);
+void OSFileWritePrintf( OSHandle fileHandle, char *fmt, ...);
 OSFileAttributeFlags OSFileGetAttributesFromPath(str8 path);
 void OSFileSetAttributesFromPath(str8 path, OSFileAttributeFlags flags);
 

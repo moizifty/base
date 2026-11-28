@@ -210,7 +210,7 @@ void Str8ListPopNodeLast(Str8List *l)
     }
 }
 
-void Str8ListPushLastFmt(Arena *arena, Str8List *l, const char *fmt, ...)
+void Str8ListPushLastPrintf( Arena *arena, Str8List *l, const char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -359,7 +359,7 @@ str8 Str8PushFmtV(Arena *arena, const char *fmt, va_list args)
     stbsp_vsnprintf((char *)s.data, (int)s.len + 1, (char *)fmt, list2);
     return s;
 }
-str8 Str8PushFmt(Arena *arena, const char* fmt, ...)
+str8 Str8PushPrintf( Arena *arena, const char* fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -466,7 +466,7 @@ u64 Str8FindSubStr8(str8 haystack, str8 needle, u64 startPos, StrMatchFlags flag
 }
 str8 Str8Replace(Arena *arena, str8 str, u8 old, u8 new)
 {
-    str8 ret = Str8PushFmt(arena, "%S", str);
+    str8 ret = Str8PushPrintf( arena, "%S", str);
 
     for(u64 i = 0; i < ret.len; i++)
     {
@@ -484,7 +484,7 @@ str8 Str8ReplaceStr8(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags f
 
     if (str.len < old.len || foundIndex == str.len)
     {
-        return Str8PushFmt(arena, "%S", str);
+        return Str8PushPrintf( arena, "%S", str);
     }
 
     u64 newLen = str.len + (new.len - old.len);
@@ -493,7 +493,7 @@ str8 Str8ReplaceStr8(Arena *arena, str8 str, str8 old, str8 new, StrMatchFlags f
     str8 preStr = foundIndex > 0 ? Str8SubStr8(str, 0, foundIndex) : STR8_EMPTY;
     str8 postStr = foundIndex + old.len < str.len ? Str8SubStr8(str, foundIndex + old.len, str.len) : STR8_EMPTY;
 
-    str8 ret = Str8PushFmt(arena, "%S%S%S", preStr, new, postStr);
+    str8 ret = Str8PushPrintf( arena, "%S%S%S", preStr, new, postStr);
 
     return ret;
 }
@@ -1665,7 +1665,7 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
                                     Any membAny = StructGetMembValue(any, infoOverriden ? overridenInfo.memb.name : val.info.memb.name);
                                     if (membAny.info != null)
                                     {
-                                        str8 membStr = Str8PushFmt(temp.arena, "%Q", membAny);
+                                        str8 membStr = Str8PushPrintf( temp.arena, "%Q", membAny);
                                         for(i64 i = 0; i < ((i64)val.info.width - (i64)membStr.len); i++)
                                         {
                                             if (!val.info.padWithZero)
@@ -1687,7 +1687,7 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
                             }
                             else if (val.kind == STR_FMT_SPEC_I32)
                             {
-                                str8 numStr = Str8PushFmt(temp.arena, "%lld", val.vaArg.asI64);
+                                str8 numStr = Str8PushPrintf( temp.arena, "%lld", val.vaArg.asI64);
 
                                 for(u64 i = 0; (i64)i < numStr.len - (i64)val.info.width; i++)
                                 {
@@ -1705,15 +1705,15 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
                             }
                             else if (val.kind == STR_FMT_SPEC_F32)
                             {
-                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%f", val.vaArg.asF64));
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%f", val.vaArg.asF64));
                             }
                             else if (val.kind == STR_FMT_SPEC_STR8)
                             {
-                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.vaArg.asStr8));
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%S", val.vaArg.asStr8));
                             }
                             else if (val.kind == STR_FMT_SPEC_BOOL)
                             {
-                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.vaArg.asStr8));
+                                U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%S", val.vaArg.asStr8));
                             }
                             else if (val.kind == STR_FMT_SPEC_ANY)
                             {
@@ -1747,14 +1747,14 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
 
                                         if (val.info.decons.showNames.asBool)
                                         {
-                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S: ", any.info->structunion->membs->data[i].name));
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%S: ", any.info->structunion->membs->data[i].name));
                                         }
 
                                         U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFromAnyEx(temp.arena, membAny, (AnyFormatter){.derefPtr.enabled = val.info.decons.shouldDeref.asBool, .derefPtr.maxRecursion = 4}));
 
                                         if (i < any.info->structunion->membs->len - 1)
                                         {
-                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.info.decons.sep.asStr8));
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%S", val.info.decons.sep.asStr8));
                                         }
                                     }
                                 }
@@ -1770,7 +1770,7 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
 
                                         if (i < any.info->array.size - 1)
                                         {
-                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushFmt(temp.arena, "%S", val.info.decons.sep.asStr8));
+                                            U8ChunkListPushStr8Last(temp.arena, &list, Str8PushPrintf( temp.arena, "%S", val.info.decons.sep.asStr8));
                                         }
                                     }
                                 }
@@ -1808,7 +1808,7 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
     return str;
 }
 
-void Str8ScanFmt(str8 str, char *fmt, ...)
+void Str8ScanPrintf( str8 str, char *fmt, ...)
 {
     if (BASE_NULL_OR_EMPTY(str))
     {

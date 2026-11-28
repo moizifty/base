@@ -261,7 +261,7 @@ void OSFileWriteU64(OSHandle fileHandle, u64 n)
 }
 
 
-void OSFileWriteFmt(OSHandle fileHandle, char *fmt, ...)
+void OSFileWritePrintf( OSHandle fileHandle, char *fmt, ...)
 {
     va_list va;
     va_start(va, fmt);
@@ -435,14 +435,14 @@ bool OSDirectoryDelete(str8 path, bool recursive)
             struct FindTask *prev;
         }FindTask;
 
-        FindTask initialTask = {.path = Str8PushFmt(temp.arena, "%S", path)};
+        FindTask initialTask = {.path = Str8PushPrintf( temp.arena, "%S", path)};
 
         FindTask *firstTask = &initialTask;
         FindTask *lastTask = &initialTask;
 
         for(FindTask *task = firstTask; task != null; task = task->next)
         {
-            OSFileFindIter *iter = OSFindFileBegin(temp.arena, Str8PushFmt(temp.arena, "%S\\*", task->path), null);
+            OSFileFindIter *iter = OSFindFileBegin(temp.arena, Str8PushPrintf( temp.arena, "%S\\*", task->path), null);
             if (iter != null)
             {
                 for(OSFileInfo fileInfo = {0}; OSFindFileNext(temp.arena, iter, &fileInfo); )
@@ -450,14 +450,14 @@ bool OSDirectoryDelete(str8 path, bool recursive)
                     if (fileInfo.attrs & OS_FILEATTR_DIR)
                     {
                         FindTask *t = arenaPushType(temp.arena, FindTask);
-                        t->path = Str8PushFmt(temp.arena, "%S\\%S", task->path, fileInfo.name);
+                        t->path = Str8PushPrintf( temp.arena, "%S\\%S", task->path, fileInfo.name);
 
                         BaseDllNodePushLast(firstTask, lastTask, t);
-                        Str8ListPushFirst(temp.arena, &allPaths, Str8PushFmt(temp.arena, "%S\\%S", task->path, fileInfo.name));
+                        Str8ListPushFirst(temp.arena, &allPaths, Str8PushPrintf( temp.arena, "%S\\%S", task->path, fileInfo.name));
                     }
                     else
                     {
-                        OSPathDelete(Str8PushFmt(temp.arena, "%S\\%S", task->path, fileInfo.name), false);
+                        OSPathDelete(Str8PushPrintf( temp.arena, "%S\\%S", task->path, fileInfo.name), false);
                     }
                 }
 
@@ -555,7 +555,7 @@ bool OSCreateDirectory(str8 path, bool createIntermediateDirs)
                 }
                 else
                 {
-                    path = Str8PushFmt(temp.arena, "%S/%S", path, node->val);
+                    path = Str8PushPrintf( temp.arena, "%S/%S", path, node->val);
                 }
 
                 widePath = Str16FromFromStr8(temp.arena, path);
@@ -640,7 +640,7 @@ OSFileFindIter *OSFindFileBegin(struct Arena *arena, str8 path, OSFileFindOption
     {
         if (OSPathIsDirectory(path))
         {
-            path = Str8PushFmt(temp.arena, "%S/*", path);
+            path = Str8PushPrintf( temp.arena, "%S/*", path);
         }
         findFileData->handle = FindFirstFileA((LPCSTR) path.data, &findFileData->findData);
     }
@@ -682,7 +682,7 @@ bool OSFindFileNext(struct Arena *arena, OSFileFindIter *iter, OSFileInfo *out)
 
     if (result)
     {
-        out->name = Str8PushFmt(arena, "%s", win32Iter->findData.cFileName);
+        out->name = Str8PushPrintf( arena, "%s", win32Iter->findData.cFileName);
         out->attrs = OSFileAttributesFromWin32(win32Iter->findData.dwFileAttributes);
     }
 
@@ -722,7 +722,7 @@ str8 OSGetProgramPath(Arena *arena)
             u8 *buf = arenaPush(temp.arena, bufSize);
             GetModuleFileNameA(NULL, (LPSTR) buf, (DWORD) bufSize);
 
-            ret = Str8PushFmt(arena, "%s", buf);
+            ret = Str8PushPrintf( arena, "%s", buf);
         }
 
         baseTempEnd(temp);
@@ -746,7 +746,7 @@ str8 OSGetProgramLogsDirectory(Arena *arena)
     str8 dir = OSGetProgramDirectory(arena);
 
     Str8List strs = {0};
-    Str8ListPushLastFmt(arena, &strs, "%S\\%S\\",dir, LOG_FOLDER_NAME);
+    Str8ListPushLastPrintf( arena, &strs, "%S\\%S\\",dir, LOG_FOLDER_NAME);
 
     return Str8ListJoin(arena, &strs, null);
 }
@@ -783,12 +783,12 @@ OSHandle OSProcessOpen(struct Arena *arena, OSProcessOpenInfo info)
     ArenaTemp temp = baseTempBegin(&arena, 1);
 
     Str8List argsList = {0};
-    Str8ListPushLastFmt(temp.arena, &argsList, "\"%S\"", info.app);
+    Str8ListPushLastPrintf( temp.arena, &argsList, "\"%S\"", info.app);
 
     char *args = null;
     for (u64 i = 0; i < info.args.len; i++)
     {
-        Str8ListPushLastFmt(temp.arena, &argsList, "\"%S\"", info.args.data[i]);
+        Str8ListPushLastPrintf( temp.arena, &argsList, "\"%S\"", info.args.data[i]);
     }
 
     args = (char*)Str8ListJoin(temp.arena, &argsList, &(Str8ListJoinParams){.sep = STR8(" ")}).data;
@@ -801,7 +801,7 @@ OSHandle OSProcessOpen(struct Arena *arena, OSProcessOpenInfo info)
             U8ChunkList envList = {0};
             for (u64 i = 0; i < info.env->len; i++)
             {
-                U8ChunkListPushStr8Last(temp.arena, &envList, Str8PushFmt(temp.arena, "%S=%S", info.env->data[i].key, info.env->data[i].value));
+                U8ChunkListPushStr8Last(temp.arena, &envList, Str8PushPrintf( temp.arena, "%S=%S", info.env->data[i].key, info.env->data[i].value));
                 U8ChunkListPushLast(temp.arena, &envList, 0);
             }
             U8ChunkListPushLast(temp.arena, &envList, 0);
@@ -1058,7 +1058,7 @@ str8 OSGetEnvironmentVar(Arena *arena, str8 var)
     str8 val = STR8_LIT("");
 
     ArenaTemp temp = baseTempBegin(&arena, 1);
-    var = Str8PushFmt(arena, "%S", var);
+    var = Str8PushPrintf( arena, "%S", var);
     
     i64 size = GetEnvironmentVariableA((LPCSTR)var.data, null, 0);
     if(size > 0)

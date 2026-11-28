@@ -143,7 +143,7 @@ u64 compressionDeflateDecodeHuffmanBlock(Bitstream *stream, CompressionDeflateDe
         }
         else
         {
-            logThreadErrorFmt("Encountered invalid decoded huffman code '%llu'", c);
+            logThreadErrorPrintf( "Encountered invalid decoded huffman code '%llu'", c);
         }
     }
 
@@ -295,7 +295,7 @@ CompressionDeflateUncompressedOutput compressionDeflateUncompress(Bitstream *inp
 
             default:
             {
-                logThreadErrorFmt("Error, deflate, unregognised compression type '%d'", compressionType);
+                logThreadErrorPrintf( "Error, deflate, unregognised compression type '%d'", compressionType);
             }break;
         }
     }while(!finalBlock);

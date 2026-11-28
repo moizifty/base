@@ -97,7 +97,7 @@ PNGCollectIDATChunksData bitmapPNGCollectIDATChunks(Arena *arena, u8 *currBytePt
             {
                 if (!(currChunk.chunkName[0] & 0b100000))
                 {
-                    logThreadErrorFmt("Decoder does not handler chunk type '%S'", baseStr8(currChunk.chunkName, 4));
+                    logThreadErrorPrintf( "Decoder does not handler chunk type '%S'", baseStr8(currChunk.chunkName, 4));
                     return (PNGCollectIDATChunksData){0};
                 }
             }break;
@@ -302,7 +302,7 @@ Bitmap bitmapFromPNGPath(Arena *arena, str8 file)
             bm = bitmapFromPNGRaw(arena, fileBytes.data, fileBytes.len);
             if (bm.pixels == null)
             {
-                logThreadErrorFmt("Failed to parse '%S'", file);
+                logThreadErrorPrintf( "Failed to parse '%S'", file);
             }
         }
     }

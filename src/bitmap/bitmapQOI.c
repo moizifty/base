@@ -231,7 +231,7 @@ Bitmap bitmapFromQOIPath(Arena *arena, str8 file)
             bm = bitmapFromQOIRaw(arena, fileBytes.data, fileBytes.len);
             if (bm.pixels == null)
             {
-                logThreadErrorFmt("Failed to parse '%S'", file);
+                logThreadErrorPrintf( "Failed to parse '%S'", file);
             }
         }
     }

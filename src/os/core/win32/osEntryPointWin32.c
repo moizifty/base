@@ -13,7 +13,7 @@ void ProgramMain(Str8List *);
 #include <DbgHelp.h>
 baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *exceptionInfo)
 {
-    logThreadErrorFmt("Program encountered an exception(0x%x).", exceptionInfo->ExceptionRecord->ExceptionCode);
+    logThreadErrorPrintf( "Program encountered an exception(0x%x).", exceptionInfo->ExceptionRecord->ExceptionCode);
 
     ArenaTemp temp = baseTempBegin(null, 0);
     {
@@ -21,7 +21,7 @@ baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *except
         HANDLE thread = GetCurrentThread();
         CONTEXT* context = exceptionInfo->ContextRecord;
 
-        logThreadInfoFmt("=========== START OF STACK ===========");
+        logThreadInfoPrintf( "=========== START OF STACK ===========");
 
         SymSetOptions(SYMOPT_EXACT_SYMBOLS | SYMOPT_FAIL_CRITICAL_ERRORS | SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_NO_PROMPTS);
         if(SymInitializeW(process, null, true))
@@ -39,7 +39,7 @@ baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *except
                 const u64 maxStackFrames = 32;
                 if(i >= maxStackFrames)
                 {
-                    logThreadInfoFmt("...");
+                    logThreadInfoPrintf( "...");
                     break;
                 }
 
@@ -72,7 +72,7 @@ baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *except
                         {
                             str16 filename = baseStr16(line.FileName, wcslen(line.FileName));
                             str8 filename8 = Str8FromFromStr16(temp.arena, filename);
-                            logThreadErrorFmt("%S +%d, '%S' line %d", name8, displacement, filename8, line.LineNumber);
+                            logThreadErrorPrintf( "%S +%d, '%S' line %d", name8, displacement, filename8, line.LineNumber);
                         }
                         
                     }
@@ -83,7 +83,7 @@ baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *except
                         if(SymGetModuleInfoW64(process, frame.AddrPC.Offset, &module))
                         {
                             str16 name = baseStr16(module.ModuleName,wcslen(module.ModuleName));
-                            logThreadInfoFmt("%S", Str8FromFromStr16(temp.arena, name));
+                            logThreadInfoPrintf( "%S", Str8FromFromStr16(temp.arena, name));
                         }
                     }
                 }
@@ -93,7 +93,7 @@ baseinline LONG WINAPI BaseMainThreadExceptionHandler(EXCEPTION_POINTERS *except
                 }
             }
 
-            logThreadInfoFmt("=========== END OF STACK ===========");
+            logThreadInfoPrintf( "=========== END OF STACK ===========");
         }
 
 #ifdef BASE_USE_USER_DEFINED_EXCEPTION_HANDLER

@@ -99,7 +99,7 @@ DDSUncompressedData bitmapDDSUncompress(Arena *arena, DDSCompressedData input)
     {
         default:
         {
-            logThreadErrorFmt("The dds file contains an unsupported compression method.");
+            logThreadErrorPrintf( "The dds file contains an unsupported compression method.");
             return uncompressed;
         }break;
 
@@ -290,7 +290,7 @@ Bitmap bitmapFromDDSRaw(Arena *arena, u8 *rawBytes, u64 byteLen)
 
                 if(bm.fmt == BITMAP_FORMAT_UNKNOWN)
                 {
-                    logThreadErrorFmt("bitmap format is unknown, something went wrong");
+                    logThreadErrorPrintf( "bitmap format is unknown, something went wrong");
                     return (Bitmap){0};
                 }
 
@@ -322,13 +322,13 @@ Bitmap bitmapFromDDSRaw(Arena *arena, u8 *rawBytes, u64 byteLen)
                 }
                 else
                 {
-                    logThreadErrorFmt("The dds file is compressed but is missing the flag DDSD_LINEARSIZE, something is wrong with its contents.");
+                    logThreadErrorPrintf( "The dds file is compressed but is missing the flag DDSD_LINEARSIZE, something is wrong with its contents.");
                     return (Bitmap){0};
                 }
             }
             else
             {
-                logThreadErrorFmt("Unable to determine bitcount from dds file. Maybe it is set up incorrectly.");
+                logThreadErrorPrintf( "Unable to determine bitcount from dds file. Maybe it is set up incorrectly.");
                 return (Bitmap){0};
             }
         }
@@ -348,7 +348,7 @@ Bitmap bitmapFromDDSPath(Arena *arena, str8 file)
             bm = bitmapFromDDSRaw(arena, fileBytes.data, fileBytes.len);
             if (bm.pixels == null)
             {
-                logThreadErrorFmt("Failed to parse '%S'", file);
+                logThreadErrorPrintf( "Failed to parse '%S'", file);
             }
         }
     }

@@ -45,7 +45,7 @@ BSS_BUILTIN_FUNCTION_DEF(Run)
         {
             ArenaTemp temp = baseTempBegin(&interp->arena, 1);
             {
-                str8 command = argValue->str; //Str8PushFmt(temp.arena, "cmd.exe /q /k \"@echo off && %S\"", argValue->str);
+                str8 command = argValue->str; //Str8PushPrintf( temp.arena, "cmd.exe /q /k \"@echo off && %S\"", argValue->str);
 
                 OSPipe stdoutPipe = OSPipeOpen();
                 OSPipe stderrPipe = OSPipeOpen();
@@ -215,7 +215,7 @@ BSS_BUILTIN_FUNCTION_DEF(Qoute)
 
                 BASE_LIST_FOREACH(BssValue, val, arrVal->array)
                 {
-                    str8 str = Str8PushFmt(scopeArena, "\"%S\"", Str8FromBssValue(temp.arena, val));
+                    str8 str = Str8PushPrintf( scopeArena, "\"%S\"", Str8FromBssValue(temp.arena, val));
                     BssValue *v = bssAllocValueStr8(scopeArena, str);
                     BssValueListPushNodeLast(&values, v);
                 }
@@ -224,7 +224,7 @@ BSS_BUILTIN_FUNCTION_DEF(Qoute)
             }
             else
             {
-                value = bssAllocValueStr8(scopeArena, Str8PushFmt(scopeArena, "\"%S\"", Str8FromBssValue(temp.arena, arrVal)));
+                value = bssAllocValueStr8(scopeArena, Str8PushPrintf( scopeArena, "\"%S\"", Str8FromBssValue(temp.arena, arrVal)));
             }
 
 

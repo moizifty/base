@@ -67,7 +67,7 @@ Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
     Str8List ret = {0};
 
 #if OS_WIN32 == 1
-    str8 searchPath = (recursive) ? Str8PushFmt(arena, "%S\\*", dir) : Str8PushFmt(arena, "%S\\%S", dir, pattern);
+    str8 searchPath = (recursive) ? Str8PushPrintf( arena, "%S\\*", dir) : Str8PushPrintf( arena, "%S\\%S", dir, pattern);
 #elif OS_LINUX == 1
     str8 searchPath = dir;
 #endif
@@ -79,7 +79,7 @@ Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
         {
             if (recursive)
             {
-                str8 subDirPath = Str8PushFmt(arena, "%S/%S", dir, fileInfo.name);
+                str8 subDirPath = Str8PushPrintf( arena, "%S/%S", dir, fileInfo.name);
                 Str8List subDirList = OSGetFilePaths(arena, subDirPath, pattern, recursive);
 
                 Str8ListPushListLast(arena, &ret, &subDirList);
@@ -89,7 +89,7 @@ Str8List OSGetFilePaths(Arena *arena, str8 dir, str8 pattern, bool recursive)
         {
             if (OSPathMatch(fileInfo.name, pattern))
             {
-                Str8ListPushLastFmt(arena, &ret, "%S/%S", dir, fileInfo.name);
+                Str8ListPushLastPrintf( arena, &ret, "%S/%S", dir, fileInfo.name);
             }
         }
     }

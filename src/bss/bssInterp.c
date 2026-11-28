@@ -261,7 +261,7 @@ BssValue *bssInterpreterInterpExprBinary(BssInterp *interp, Arena *scopeArena, B
                 {
                     case '+':
                     {
-                        value = bssAllocValueStr8(scopeArena, Str8PushFmt(scopeArena, "%S%S", Str8FromBssValue(temp.arena, lhs), Str8FromBssValue(temp.arena, rhs)));
+                        value = bssAllocValueStr8(scopeArena, Str8PushPrintf( scopeArena, "%S%S", Str8FromBssValue(temp.arena, lhs), Str8FromBssValue(temp.arena, rhs)));
                     }break;
 
                     case TOK_EQ_OP:

@@ -163,7 +163,7 @@ str8 Str8ParseIdentifier(str8 str, bool allowAccess);
 StrFmtSpec Str8ParseFmtSpec(char *begin);
 bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va);
 str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...);
-void Str8ScanFmt(str8 str, char *fmt, ...);
+void Str8ScanPrintf( str8 str, char *fmt, ...);
 
 typedef bool (*Str8ListFirstFunc)(Str8ListNode *node);
 typedef bool (*Str8ListWhereFunc)(Str8ListNode *node);
@@ -176,7 +176,7 @@ void Str8ListInsertNode(Str8List *l, Str8ListNode *prev, Str8ListNode *node);
 void Str8ListPushLast(Arena *arena, Str8List *l, str8 value);
 void Str8ListPushFirst(Arena *arena, Str8List *l, str8 value);
 void Str8ListPushInsert(Arena *arena, Str8List *l, Str8ListNode *prev, str8 value);
-void Str8ListPushLastFmt(Arena *arena, Str8List *l, const char *fmt, ...);
+void Str8ListPushLastPrintf( Arena *arena, Str8List *l, const char *fmt, ...);
 void Str8ListPopNodeLast(Str8List *l);
 
 void Str8ListPushListLast(Arena *arena, Str8List *l, Str8List* a);
@@ -195,7 +195,7 @@ u64 baseStr16DataLen(u16 *str);
 
 str8 Str8PushCopy(Arena *arena, str8 str);
 str8 Str8PushFmtV(Arena *arena, const char *fmt, va_list args);
-str8 Str8PushFmt(Arena *arena, const char* fmt, ...);
+str8 Str8PushPrintf( Arena *arena, const char* fmt, ...);
 
 bool Str8IsNullOrEmpty(str8 a);
 i64 Str8Compare(str8 a, str8 b);

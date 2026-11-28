@@ -32,11 +32,11 @@ str8 Str8PushFromPath(Arena *arena, Path path)
 
     if (!BASE_ANY(path.directories))
     {
-        ret = Str8PushFmt(arena, "%S.%S", path.filename, path.extention);
+        ret = Str8PushPrintf( arena, "%S.%S", path.filename, path.extention);
     }
     else
     {
-        ret = Str8PushFmt(arena, "%S/%S.%S", Str8ListJoin(temp.arena, &path.directories, &(Str8ListJoinParams){.sep = STR8("/")}), path.filename, path.extention);
+        ret = Str8PushPrintf( arena, "%S/%S.%S", Str8ListJoin(temp.arena, &path.directories, &(Str8ListJoinParams){.sep = STR8("/")}), path.filename, path.extention);
     }
 
     baseTempEnd(temp);

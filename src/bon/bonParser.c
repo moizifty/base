@@ -272,7 +272,7 @@ BONValue bonParserTryParseObj(Arena *arena, str8 bonStr)
             {
                 bonParserAdvance(&bonStr, membName.len, false, false);
 
-                memb->name = Str8PushFmt(arena, "%S", membName);
+                memb->name = Str8PushPrintf( arena, "%S", membName);
 
                 if (bonParserMatchNextNonWhitespaceChar(bonStr, ':'))
                 {

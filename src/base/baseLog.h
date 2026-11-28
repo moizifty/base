@@ -65,20 +65,20 @@ str8 logOutputToFile(Arena *arena, Log *log, str8 path);
 void logOutputToConsole(Log *log);
 
 void logPrintFmtV(Arena *arena, Log *log, LogSeverityKind severity, bool outputToConsole, char *fmt, va_list va);
-void logPrintFmt(Arena *arena, Log *log, LogSeverityKind severity, char *fmt, ...);
-void logErrorFmt(Arena *arena, Log *log, char *fmt, ...);
-void logWarningFmt(Arena *arena, Log *log, char *fmt, ...);
-void logInfoFmt(Arena *arena, Log *log, char *fmt, ...);
-void logDebugFmt(Arena *arena, Log *log, char *fmt, ...);
+void logPrintPrintf( Arena *arena, Log *log, LogSeverityKind severity, char *fmt, ...);
+void logErrorPrintf( Arena *arena, Log *log, char *fmt, ...);
+void logWarningPrintf( Arena *arena, Log *log, char *fmt, ...);
+void logInfoPrintf( Arena *arena, Log *log, char *fmt, ...);
+void logDebugPrintf( Arena *arena, Log *log, char *fmt, ...);
 
 str8 logThreadOutputToFile(void);
 void logThreadOutputToConsole(void);
 
 void logThreadPrintFmtV(LogSeverityKind severity, char *fmt, va_list va);
-void logThreadPrintFmt(LogSeverityKind severity, char *fmt, ...);
-void logThreadErrorFmt(char *fmt, ...);
-void logThreadWarningFmt(char *fmt, ...);
-void logThreadInfoFmt(char *fmt, ...);
-void logThreadDebugFmt(char *fmt, ...);
+void logThreadPrintPrintf( LogSeverityKind severity, char *fmt, ...);
+void logThreadErrorPrintf( char *fmt, ...);
+void logThreadWarningPrintf( char *fmt, ...);
+void logThreadInfoPrintf( char *fmt, ...);
+void logThreadDebugPrintf( char *fmt, ...);
 
 #endif

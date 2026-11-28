@@ -10,7 +10,7 @@ OSNetAddrKind OSNetWin32AddrFamilyToAddrKind(int addrKind)
         case AF_UNSPEC: return OS_NET_ADDR_EITHER;
         default:
         {
-            logThreadErrorFmt("Unregognised addr kind specified.\n");
+            logThreadErrorPrintf( "Unregognised addr kind specified.\n");
             return OS_NET_ADDR_EITHER;
         }break;
     }
@@ -24,7 +24,7 @@ int OSNetAddrKindToWin32AddrFamily(OSNetAddrKind addrKind)
         case OS_NET_ADDR_EITHER: return AF_UNSPEC;
         default:
         {
-            logThreadErrorFmt("Unregognised addr kind specified.\n");
+            logThreadErrorPrintf( "Unregognised addr kind specified.\n");
             return AF_UNSPEC;
         }break;
     }
@@ -39,7 +39,7 @@ OSNetProtocolKind OSNetWin32IPPROTOToProtocolKind(IPPROTO protocol)
         case IPPROTO_RAW: return OS_NET_PROTOCOL_RAW;
         default:
         {
-            logThreadErrorFmt("Unregognised protocol specified.\n");
+            logThreadErrorPrintf( "Unregognised protocol specified.\n");
             return 0;
         }break;
     }
@@ -54,7 +54,7 @@ IPPROTO OSNetProtocolKindToWin32IPPROTO(OSNetProtocolKind protocol)
         case OS_NET_PROTOCOL_RAW: return IPPROTO_RAW;
         default:
         {
-            logThreadErrorFmt("Unregognised protocol specified.\n");
+            logThreadErrorPrintf( "Unregognised protocol specified.\n");
             return IPPROTO_IP;
         }break;
     }
@@ -69,7 +69,7 @@ OSNetSocketKind OSNetWin32SockTypeToSocketKind(int sock)
         case SOCK_RAW: return OS_NET_SOCK_RAW;
         default:
         {
-            logThreadErrorFmt("Unregognised socket type specified.\n");
+            logThreadErrorPrintf( "Unregognised socket type specified.\n");
             return 0;
         }break;
     }
@@ -83,7 +83,7 @@ int OSNetSocketKindToWin32SockType(OSNetSocketKind sock)
         case OS_NET_SOCK_RAW: return SOCK_RAW;
         default:
         {
-            logThreadErrorFmt("Unregognised socket kind specified.\n");
+            logThreadErrorPrintf( "Unregognised socket kind specified.\n");
             return 0;
         }break;
     }
@@ -135,7 +135,7 @@ enum OSNetSocketOptionLevel OSNetWin32OptionLevelToSocketOptionLevel(int level)
         case SOL_SOCKET: return OS_NET_SOCK_OPTION_SOCKET;
         default:
         {
-            logThreadErrorFmt("Unregognised socket optional level.\n");
+            logThreadErrorPrintf( "Unregognised socket optional level.\n");
             return 0;
         }break;
     }
@@ -149,7 +149,7 @@ int OSNetSocketOptionLevelToWin32OptionLevel(enum OSNetSocketOptionLevel level)
         case OS_NET_SOCK_OPTION_SOCKET: return SOL_SOCKET;
         default:
         {
-            logThreadErrorFmt("Unregognised socket optional level.\n");
+            logThreadErrorPrintf( "Unregognised socket optional level.\n");
             return 0;
         }break;
     }
@@ -163,7 +163,7 @@ enum OSNetSocketOptionName OSNetWin32OptionNameToSocketOptionName(int name)
         case SO_SNDBUF: return OS_NET_SOCK_OPTION_SOCKET__MAX_SEND_BUFFER_SIZE;
         default:
         {
-            logThreadErrorFmt("Unregognised socket optional name.\n");
+            logThreadErrorPrintf( "Unregognised socket optional name.\n");
             return 0;
         }break;
     }
@@ -177,7 +177,7 @@ int OSNetSocketOptionNameToWin32OptionName(enum OSNetSocketOptionName name)
         case OS_NET_SOCK_OPTION_SOCKET__MAX_SEND_BUFFER_SIZE: return SO_SNDBUF;
         default:
         {
-            logThreadErrorFmt("Unregognised socket optional name.\n");
+            logThreadErrorPrintf( "Unregognised socket optional name.\n");
             return 0;
         }break;
     }
@@ -188,13 +188,13 @@ bool OSNetInit(void)
     WSADATA wsaData = {0};
     if (WSAStartup(MAKEWORD(2, 2), &wsaData))
     {
-        logThreadErrorFmt("Failed to initialize winsock with version 2.2");
+        logThreadErrorPrintf( "Failed to initialize winsock with version 2.2");
         return false;
     }
 
     if (wsaData.wVersion != MAKEWORD(2, 2))
     {
-        logThreadErrorFmt("Failed to initialize winsock with version 2.2");
+        logThreadErrorPrintf( "Failed to initialize winsock with version 2.2");
         WSACleanup();
         return false;
     }

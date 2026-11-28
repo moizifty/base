@@ -5,7 +5,7 @@
 #include "base/baseMemory.h"
 #include "base/baseThreads.h"
 
-#define TYPE_PRINT_CASE(T, S) case TYPE_##T: {T value = (*(T *)any.data); Str8ListPushLastFmt(temp.arena, &list, S, value); } break
+#define TYPE_PRINT_CASE(T, S) case TYPE_##T: {T value = (*(T *)any.data); Str8ListPushLastPrintf( temp.arena, &list, S, value); } break
 
 threadlocal u64 gBaseMetagenPtrBaseRecursionCount = 0;
 AnyFormatter gDefaultAnyToFormatter = {.derefPtr = {.enabled = false, .maxRecursion = 4}};
@@ -104,11 +104,11 @@ void StructGetAllTags(Arena *arena, Any any, TypeInfo *type, AnyFormatter format
                 {
                     if (BASE_NULL_OR_EMPTY(memb.name))
                     {
-                        Str8ListPushLastFmt(arena, out, "%S", Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
+                        Str8ListPushLastPrintf( arena, out, "%S", Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
                     }
                     else
                     {
-                        Str8ListPushLastFmt(arena, out, "%S: %S", memb.name, Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
+                        Str8ListPushLastPrintf( arena, out, "%S: %S", memb.name, Str8PushFromAnyEx(arena, (Any){.data = (u8*)any.data + memb.offset, .info = memb.type}, formatter));
                     }
                 }
             }
@@ -154,7 +154,7 @@ str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter)
             }
             else
             {
-                Str8ListPushLastFmt(temp.arena, &list, "%S", *((str8*)any.data));
+                Str8ListPushLastPrintf( temp.arena, &list, "%S", *((str8*)any.data));
             }
         }break;
 
@@ -162,17 +162,17 @@ str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter)
         {
             u64 count = any.info->array.size;
 
-            Str8ListPushLastFmt(temp.arena, &list, "[");
+            Str8ListPushLastPrintf( temp.arena, &list, "[");
             for (u64 i = 0; i < count; i++)
             {
-                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, (Any){.data = ((u8*)any.data) + i * any.info->array.base->size, .info = any.info->array.base}, formatter));
+                Str8ListPushLastPrintf( temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, (Any){.data = ((u8*)any.data) + i * any.info->array.base->size, .info = any.info->array.base}, formatter));
                 
                 if (i < count - 1)
                 {
-                    Str8ListPushLastFmt(temp.arena, &list, ", ");
+                    Str8ListPushLastPrintf( temp.arena, &list, ", ");
                 }
             }
-            Str8ListPushLastFmt(temp.arena, &list, "]");
+            Str8ListPushLastPrintf( temp.arena, &list, "]");
         }break;
 
         case TYPE_PTR:
@@ -180,12 +180,12 @@ str8 Str8PushFromAnyEx(Arena *arena, Any any, AnyFormatter formatter)
             void *p = *(void **)any.data;
             if (!formatter.derefPtr.enabled|| gBaseMetagenPtrBaseRecursionCount == formatter.derefPtr.maxRecursion || any.info->ptr.base == null || p == null)
             {
-                Str8ListPushLastFmt(temp.arena, &list, "%p", p);
+                Str8ListPushLastPrintf( temp.arena, &list, "%p", p);
             }
             else
             {
                 gBaseMetagenPtrBaseRecursionCount++;
-                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, (Any){.info = any.info->ptr.base, .data = p}, formatter));
+                Str8ListPushLastPrintf( temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, (Any){.info = any.info->ptr.base, .data = p}, formatter));
                 gBaseMetagenPtrBaseRecursionCount--;
             }
         }break;
@@ -277,7 +277,7 @@ CASE_DEFAULT:
                     {
                         if (any.info->kind != TYPE_ANONSTRUCTUNION || any.info->structunion->parent == null)
                         {
-                            Str8ListPushLastFmt(temp.arena, &list, "%S{", any.info->structunion->name);
+                            Str8ListPushLastPrintf( temp.arena, &list, "%S{", any.info->structunion->name);
                         }
                         for(u64 i = 0; i < any.info->structunion->membs->len; i++)
                         {
@@ -296,41 +296,41 @@ CASE_DEFAULT:
                             Any a = {.data = memb.offset + (u8*)any.data, .info = memb.type};
                             if (BASE_NULL_OR_EMPTY(memb.name))
                             {
-                                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
+                                Str8ListPushLastPrintf( temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
                             }
                             else
                             {
                                 
-                                str8 anonPrefix = Str8PushFmt(temp.arena, "%S.", any.info->structunion->anonPrefix);
+                                str8 anonPrefix = Str8PushPrintf( temp.arena, "%S.", any.info->structunion->anonPrefix);
                                 str8 displayMembName = memb.name;
                                 if (Str8StartsWith(displayMembName, anonPrefix, 0))
                                 {
                                     displayMembName = Str8ReplaceStr8(temp.arena, displayMembName, anonPrefix, STR8_EMPTY, 0);
                                 }
 
-                                Str8ListPushLastFmt(temp.arena, &list, "%S: ", displayMembName);
+                                Str8ListPushLastPrintf( temp.arena, &list, "%S: ", displayMembName);
 
                                 if (memb.type->kind == TYPE_ANONSTRUCTUNION)
                                 {
-                                    Str8ListPushLastFmt(temp.arena, &list, "{");
+                                    Str8ListPushLastPrintf( temp.arena, &list, "{");
                                 }
 
-                                Str8ListPushLastFmt(temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
+                                Str8ListPushLastPrintf( temp.arena, &list, "%S", Str8PushFromAnyEx(temp.arena, a, formatter));
 
                                 if (memb.type->kind == TYPE_ANONSTRUCTUNION)
                                 {
-                                    Str8ListPushLastFmt(temp.arena, &list, "}");
+                                    Str8ListPushLastPrintf( temp.arena, &list, "}");
                                 }
                             }
 
                             if (i < any.info->structunion->membs->len - 1)
                             {
-                                Str8ListPushLastFmt(temp.arena, &list, ", ");
+                                Str8ListPushLastPrintf( temp.arena, &list, ", ");
                             }
                         }
                         if (any.info->kind != TYPE_ANONSTRUCTUNION || any.info->structunion->parent == null)
                         {
-                            Str8ListPushLastFmt(temp.arena, &list, "}");
+                            Str8ListPushLastPrintf( temp.arena, &list, "}");
                         }
                     }
                 }
@@ -344,7 +344,7 @@ CASE_DEFAULT:
                 if (any.info->_enum->efficient && value >= 0 && value < any.info->_enum->membs->len)
                 {
                     EnumTypeMemb memb = any.info->_enum->membs->data[value];
-                    Str8ListPushLastFmt(temp.arena, &list, "%S", memb.name);
+                    Str8ListPushLastPrintf( temp.arena, &list, "%S", memb.name);
                     found = true;
                 }
                 else
@@ -355,7 +355,7 @@ CASE_DEFAULT:
 
                         if (memb.value == value)
                         {
-                            Str8ListPushLastFmt(temp.arena, &list, "%S", memb.name);
+                            Str8ListPushLastPrintf( temp.arena, &list, "%S", memb.name);
                             found = true;
                             break;
 
@@ -365,12 +365,12 @@ CASE_DEFAULT:
 
                 if (!found)
                 {
-                    Str8ListPushLastFmt(temp.arena, &list, "%lld", value);
+                    Str8ListPushLastPrintf( temp.arena, &list, "%lld", value);
                 }
             }
             else
             {
-                Str8ListPushLastFmt(temp.arena, &list, "!!unhandled any!!");
+                Str8ListPushLastPrintf( temp.arena, &list, "!!unhandled any!!");
             }
         }break;
     }
@@ -797,10 +797,10 @@ StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb)
                     {
                         ArenaTemp temp = baseTempBegin(null, 0);
 
-                        str8 beginsWith = Str8PushFmt(temp.arena, "%S.", membInfo.name);
+                        str8 beginsWith = Str8PushPrintf( temp.arena, "%S.", membInfo.name);
                         if (Str8StartsWith(memb, beginsWith, 0))
                         {
-                            str8 newMemb = Str8PushFmt(temp.arena, "%S.%S", membInfo.type->structunion->anonPrefix, Str8ReplaceStr8(temp.arena, memb, beginsWith, STR8_EMPTY, 0));
+                            str8 newMemb = Str8PushPrintf( temp.arena, "%S.%S", membInfo.type->structunion->anonPrefix, Str8ReplaceStr8(temp.arena, memb, beginsWith, STR8_EMPTY, 0));
                             ret = StructFindMemb(membInfo.type, newMemb);
                             if (ret.memb != null)
                             {
@@ -817,9 +817,9 @@ StructTypeMembFindResult StructFindMemb(TypeInfo *typeInfo, str8 memb)
             if (typeInfo->kind == TYPE_ANONSTRUCTUNION)
             {
                 ArenaTemp temp = baseTempBegin(null, 0);
-                if(!Str8StartsWith(memb, Str8PushFmt(temp.arena, "%S.", typeInfo->structunion->anonPrefix), 0))
+                if(!Str8StartsWith(memb, Str8PushPrintf( temp.arena, "%S.", typeInfo->structunion->anonPrefix), 0))
                 {
-                    str8 newMemb = Str8PushFmt(temp.arena, "%S.%S", typeInfo->structunion->anonPrefix, memb);
+                    str8 newMemb = Str8PushPrintf( temp.arena, "%S.%S", typeInfo->structunion->anonPrefix, memb);
                     ret = StructFindMemb(typeInfo, newMemb);
                 }
                 baseTempEnd(temp);

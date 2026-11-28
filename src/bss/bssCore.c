@@ -323,7 +323,7 @@ str8 Str8FromBssValue(Arena *arena, BssValue *value)
     switch(value->kind)
     {
         case BSS_VALUE_VOID: return STR8_LIT("void");
-        case BSS_VALUE_INT: return Str8PushFmt(arena, "%lld", value->num);
+        case BSS_VALUE_INT: return Str8PushPrintf( arena, "%lld", value->num);
         case BSS_VALUE_BOOL: return value->num ? STR8_LIT("true") : STR8_LIT("false");
         case BSS_VALUE_STRING: return value->str;
         case BSS_VALUE_OBJECT:
@@ -332,16 +332,16 @@ str8 Str8FromBssValue(Arena *arena, BssValue *value)
             ArenaTemp temp = baseTempBegin(&arena, 1);
             {
                 Str8List list = {0};
-                Str8ListPushLastFmt(temp.arena, &list, "{");
+                Str8ListPushLastPrintf( temp.arena, &list, "{");
                 BASE_LIST_FOREACH(BssSymTableSlotEntry, entry, value->obj->symTable.entries)
                 {
-                    Str8ListPushLastFmt(temp.arena, &list, "%S = %S", entry->name, Str8FromBssValue(temp.arena, entry->value));
+                    Str8ListPushLastPrintf( temp.arena, &list, "%S = %S", entry->name, Str8FromBssValue(temp.arena, entry->value));
                     if (entry != value->obj->symTable.entries.last)
                     {
-                        Str8ListPushLastFmt(temp.arena, &list, ", ");
+                        Str8ListPushLastPrintf( temp.arena, &list, ", ");
                     }
                 }
-                Str8ListPushLastFmt(temp.arena, &list, "}");
+                Str8ListPushLastPrintf( temp.arena, &list, "}");
 
                 val = Str8ListJoin(arena, &list, null);
             }
@@ -356,16 +356,16 @@ str8 Str8FromBssValue(Arena *arena, BssValue *value)
             ArenaTemp temp = baseTempBegin(&arena, 1);
             {
                 Str8List list = {0};
-                Str8ListPushLastFmt(temp.arena, &list, "{");
+                Str8ListPushLastPrintf( temp.arena, &list, "{");
                 BASE_LIST_FOREACH(BssValue, v, value->array)
                 {
                     Str8ListPushLast(temp.arena, &list, Str8FromBssValue(temp.arena, v));
                     if (v != value->array.last)
                     {
-                        Str8ListPushLastFmt(temp.arena, &list, ", ");
+                        Str8ListPushLastPrintf( temp.arena, &list, ", ");
                     }
                 }
-                Str8ListPushLastFmt(temp.arena, &list, "}");
+                Str8ListPushLastPrintf( temp.arena, &list, "}");
 
                 val = Str8ListJoin(arena, &list, null);
             }

@@ -242,7 +242,7 @@ JSONValue JSONValueFromStr8(Arena *arena, str8 str)
                 {
                     jsonParserAdvance(&str, membNameValue.strRep.len, false, false);
 
-                    memb->name = Str8PushFmt(arena, "%S", membNameValue.asStr8);
+                    memb->name = Str8PushPrintf( arena, "%S", membNameValue.asStr8);
 
                     if (jsonParserMatchNextNonWhitespaceChar(str, ':'))
                     {

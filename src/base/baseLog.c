@@ -13,7 +13,7 @@ str8 logFormatLogEntryMsg(Arena *arena, LogEntry msg)
     DateTime time = msg.time;
     Str8List list = {0};
 
-    Str8ListPushLastFmt(arena, 
+    Str8ListPushLastPrintf( arena, 
                         &list,
                         "[%02d/%02d/%04d <-> %02d:%02d:%02d][%s]: ", 
                         time.day, 
@@ -181,7 +181,7 @@ void logPrintFmtV(Arena *arena, Log *log, LogSeverityKind severity, bool outputT
         else baseColPrintf("%S\n", s);
     }
 }
-void logPrintFmt(Arena *arena, Log *log, LogSeverityKind severity, char *fmt, ...)
+void logPrintPrintf( Arena *arena, Log *log, LogSeverityKind severity, char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -190,7 +190,7 @@ void logPrintFmt(Arena *arena, Log *log, LogSeverityKind severity, char *fmt, ..
 
     va_end(list);
 }
-void logErrorFmt(Arena *arena, Log *log, char *fmt, ...)
+void logErrorPrintf( Arena *arena, Log *log, char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -199,7 +199,7 @@ void logErrorFmt(Arena *arena, Log *log, char *fmt, ...)
 
     va_end(list);
 }
-void logWarningFmt(Arena *arena, Log *log, char *fmt, ...)
+void logWarningPrintf( Arena *arena, Log *log, char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -208,7 +208,7 @@ void logWarningFmt(Arena *arena, Log *log, char *fmt, ...)
 
     va_end(list);
 }
-void logInfoFmt(Arena *arena, Log *log, char *fmt, ...)
+void logInfoPrintf( Arena *arena, Log *log, char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -217,7 +217,7 @@ void logInfoFmt(Arena *arena, Log *log, char *fmt, ...)
 
     va_end(list);
 }
-void logDebugFmt(Arena *arena, Log *log, char *fmt, ...)
+void logDebugPrintf( Arena *arena, Log *log, char *fmt, ...)
 {
     va_list list;
     va_start(list, fmt);
@@ -232,7 +232,7 @@ str8 logThreadOutputToFile(void)
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
     str8 logDir = OSGetState()->thisProcState.logDirPath;
-    str8 logPath = Str8PushFmt(threadCtx->threadLogArena, "%S/[%S_%S]_log.txt", logDir, OSGetProgramName(), baseThreadsGetName());
+    str8 logPath = Str8PushPrintf( threadCtx->threadLogArena, "%S/[%S_%S]_log.txt", logDir, OSGetProgramName(), baseThreadsGetName());
 
     return logOutputToFile(threadCtx->threadLogArena, threadCtx->threadLog, logPath);
 }
@@ -255,7 +255,7 @@ void logThreadPrintFmtV(LogSeverityKind severity, char *fmt, va_list va)
 
     logPrintFmtV(threadCtx->threadLogArena, threadCtx->threadLog, severity, outputToConsole, fmt, va);
 }
-void logThreadPrintFmt(LogSeverityKind severity, char *fmt, ...)
+void logThreadPrintPrintf( LogSeverityKind severity, char *fmt, ...)
 {
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
@@ -272,7 +272,7 @@ void logThreadPrintFmt(LogSeverityKind severity, char *fmt, ...)
 
     va_end(list);
 }
-void logThreadErrorFmt(char *fmt, ...)
+void logThreadErrorPrintf( char *fmt, ...)
 {
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
@@ -289,7 +289,7 @@ void logThreadErrorFmt(char *fmt, ...)
 
     va_end(list);
 }
-void logThreadWarningFmt(char *fmt, ...)
+void logThreadWarningPrintf( char *fmt, ...)
 {
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
@@ -306,7 +306,7 @@ void logThreadWarningFmt(char *fmt, ...)
 
     va_end(list);
 }
-void logThreadInfoFmt(char *fmt, ...)
+void logThreadInfoPrintf( char *fmt, ...)
 {
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 
@@ -323,7 +323,7 @@ void logThreadInfoFmt(char *fmt, ...)
 
     va_end(list);
 }
-void logThreadDebugFmt(char *fmt, ...)
+void logThreadDebugPrintf( char *fmt, ...)
 {
     BaseThreadCtx *threadCtx = baseThreadsGetCtx();
 

@@ -417,7 +417,7 @@ void bssInterpExpr(struct BSSInterpretorState *iState, ASTExpr *expr)
 
                 BASE_LIST_FOREACH(BssValue, v, arrVal->arr.val)
                 {
-                    Str8ListPushLastFmt(iState->checkerArena, &list, "\"%S\"", v->strRep);
+                    Str8ListPushLastPrintf( iState->checkerArena, &list, "\"%S\"", v->strRep);
                 }
 
                 BssValue *val = arenaPushType(iState->checkerArena, BssValue);
@@ -498,7 +498,7 @@ void bssInterpExpr(struct BSSInterpretorState *iState, ASTExpr *expr)
             bssInterpExpr(iState, expr->run.expr);
 
             str8 runString = expr->run.expr->value->strRep;
-            str8 command = Str8PushFmt(iState->checkerArena, "cmd.exe /q /k \"@echo off && %S\"", runString);
+            str8 command = Str8PushPrintf( iState->checkerArena, "cmd.exe /q /k \"@echo off && %S\"", runString);
 
             str8 outm = {0}, errm = {0};
             OSHandle proc = OSProcessOpen(iState->checkerArena, STR8_LIT(""), command, null);

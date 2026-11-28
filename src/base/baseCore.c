@@ -212,7 +212,7 @@ void BaseMainThreadEntry(ProgramMainFunc programMain, i64 argc, char **argv)
 
     for(int i = 1; i < argc; i++)
     {
-        Str8ListPushLastFmt(ctx.scratchArenas[0], &argsList, "%s", argv[i]);
+        Str8ListPushLastPrintf( ctx.scratchArenas[0], &argsList, "%s", argv[i]);
     }
 
     str8 binaryName = STR8(argv[0]);
@@ -267,33 +267,33 @@ i64 baseColFprintfV(FILE *fp, const char *fmt, va_list va)
                                     {
                                         case 'r':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_FG_RED_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_FG_RED_CODE, -1);
                                         }break;
                                         case 'g':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_FG_GREEN_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_FG_GREEN_CODE, -1);
                                         }break;
                                         case 'b':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_FG_BLUE_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_FG_BLUE_CODE, -1);
                                         }break;
                                         case 'o':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_FG_ORANGE_1_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_FG_ORANGE_1_CODE, -1);
                                         }break;
                                         case 'u':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_UNDERLINE_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_UNDERLINE_CODE, -1);
                                         }break;
                                         case 'B':
                                         {
-                                            Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_BOLD_CODE, -1);
+                                            Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_BOLD_CODE, -1);
                                         }break;
                                     }
                                 }
                                 if (k == i + 1)
                                 {
-                                    Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_RESET_CODE, -1);
+                                    Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_RESET_CODE, -1);
                                 }
 
                                 i = k;
@@ -329,7 +329,7 @@ i64 baseColFprintfV(FILE *fp, const char *fmt, va_list va)
             Str8ListPushLast(temp.arena, &strList, baseStr8((u8*)buf, (u64)bufOccupied));
         }
 
-        Str8ListPushLastFmt(temp.arena, &strList, BASE_TERMINAL_RESET_CODE, -1);
+        Str8ListPushLastPrintf( temp.arena, &strList, BASE_TERMINAL_RESET_CODE, -1);
 
         str8 finalStr = Str8ListJoin(temp.arena, &strList, null);
         i64 needed = stbsp_vsnprintf(null, 0, (char *)finalStr.data, va) + 1;
