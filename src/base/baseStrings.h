@@ -198,7 +198,7 @@ str8 Str8ParseIdentifier(str8 str, bool allowAccess);
 StrFmtSpec Str8ParseFmtSpec(char *begin);
 bool Str8TryParseFmtSpecs(Arena *arena, StrFmtSpecList *specs, char *fmt, va_list va);
 str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...);
-void Str8ScanPrintf( str8 str, char *fmt, ...);
+void Str8ScanFmt( str8 str, char *fmt, ...);
 
 typedef bool (*Str8ListFirstFunc)(Str8ListNode *node);
 typedef bool (*Str8ListWhereFunc)(Str8ListNode *node);

@@ -1808,7 +1808,7 @@ str8 Str8PushFmt2SourceLoc(Arena *arena, SourceLoc loc, char *fmt, ...)
     return str;
 }
 
-void Str8ScanPrintf( str8 str, char *fmt, ...)
+void Str8ScanFmt( str8 str, char *fmt, ...)
 {
     if (BASE_NULL_OR_EMPTY(str))
     {
@@ -2107,14 +2107,19 @@ StrRegexMatchResult Str8RegexMatch(StrRegex regex, str8 str)
     }
     else
     {
-        for (u64 i = 0; i < str.len - 1; i++)
+        while(true)
         {
-            str = Str8Skip(str, i);
-            StrRegexMatchResult res = Str8RegexMatchFromStart(regex, str);
-            if (res.matched)
+            if (!BASE_NULL_OR_EMPTY(str))
             {
-                return res;
+                StrRegexMatchResult res = Str8RegexMatchFromStart(regex, str);
+                if (res.matched)
+                {
+                    return res;
+                }
+
+                str = Str8Skip(str, 1);
             }
+            else break;
         }
     }
 
