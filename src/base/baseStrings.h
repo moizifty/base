@@ -1,7 +1,6 @@
 #ifndef BASE_STRING_H
 #define BASE_STRING_H
 
-#include <stdarg.h>
 #include "base/baseCore.h"
 #include "baseCoreTypes.h"
 #include "baseMetagen.h"
@@ -158,6 +157,42 @@ typedef struct StrFmtSpecTableEntry
     StrFmtSpecParamTableEntry params[STR_FMT_SPEC_MAX_PARAMS];
 }StrFmtSpecTableEntry;
 
+typedef enum StrRegexInstKind
+{
+    STR_REGEX_INST_NONE,
+    STR_REGEX_INST_CHAR,
+    STR_REGEX_INST_DOT,
+    STR_REGEX_INST_RANGE,
+    STR_REGEX_INST_JMP,
+    STR_REGEX_INST_SPLIT,
+    STR_REGEX_INST_MATCH,
+}StrRegexInstKind;
+
+typedef struct StrRegexInst
+{
+    StrRegexInstKind kind;
+
+    u8 ch;
+    u8 set[32]; // 256 bits
+    u64 x, y;
+}StrRegexInst;
+
+BASE_CREATE_ARRAY_VIEW_DECLS_DEFS(StrRegexInstArray, StrRegexInst);
+
+typedef struct StrRegex
+{
+    StrRegexInstArray insts;
+    bool anchored;
+}StrRegex;
+
+typedef struct StrRegexMatchResult
+{
+    bool matched;
+    str8 slice;
+}StrRegexMatchResult;
+
+#define STR_REGEX_MAX_GROUPS    30
+
 StrFmtSpecParamTableEntry *StrFmtFindParam(StrFmtSpecTableEntry *entry, str8 param);
 str8 Str8ParseIdentifier(str8 str, bool allowAccess);
 StrFmtSpec Str8ParseFmtSpec(char *begin);
@@ -255,5 +290,11 @@ f64 F64FromStr8Ex(str8 str, i64 *len);
 f64 F64FromStr8(str8 str);
 bool F64TryFromStr8(str8 str, f64 *num);
 
+
+void StrRegexDump(StrRegex regex);
+StrRegexMatchResult Str8RegexMatchFromStart(StrRegex regex, str8 str);
+StrRegexMatchResult Str8RegexMatch(StrRegex regex, str8 str);
+StrRegexMatchResult Str8RegexMatchFromStr8(str8 pattern, str8 str);
+StrRegex Str8RegexCompile(Arena *arena, str8 pattern);
 #include "baseStrings.gen.h"
 #endif

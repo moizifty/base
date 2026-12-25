@@ -1946,3 +1946,371 @@ void Str8ScanPrintf( str8 str, char *fmt, ...)
 
     va_end(va);
 }
+
+void StrRegexDump(StrRegex regex)
+{
+    for(u64 i = 0; i < regex.insts.len; i++)
+    {
+        basePrintf("%3llu: ", i);
+
+        StrRegexInst inst = regex.insts.data[i];
+        switch (inst.kind)
+        {
+            case STR_REGEX_INST_CHAR: basePrintf("CHAR '%c'", inst.ch); break;
+            case STR_REGEX_INST_JMP: basePrintf("JMP %llu", inst.x); break;
+            case STR_REGEX_INST_SPLIT: basePrintf("SPLIT %llu, %llu", inst.x, inst.y); break;
+            case STR_REGEX_INST_MATCH: basePrintf("MATCH"); break;
+            case STR_REGEX_INST_DOT: basePrintf("DOT"); break;
+            case STR_REGEX_INST_RANGE:
+            {
+                basePrintf("RANGE [");
+
+                for (u64 s = 0; s < BASE_ARRAY_SIZE(inst.set); s++)
+                {
+                    for (u64 b = 0; b < 8; b++)
+                    {
+                        if (1 & (inst.set[s] >> b))
+                        {
+                            u8 ch = (s * 8) + b;
+                            basePrintf("%c", ch);
+                        }
+                    }
+                }
+
+                basePrintf("]");
+            }break;
+            default:
+            {
+                basePrintf("INVALID");
+            }break;
+        }
+
+        basePrintf("\n");
+    }
+}
+
+StrRegexMatchResult Str8RegexMatchFromStart(StrRegex regex, str8 str)
+{
+    typedef struct StrRegexBackstackEntry
+    {
+        str8 s;
+        u64 pc;
+
+        struct StrRegexBackstackEntry *next;
+        struct StrRegexBackstackEntry *prev;
+    }StrRegexBackstackEntry;
+
+    StrRegexBackstackEntry *firstBackstack = null;
+    StrRegexBackstackEntry *lastBackstack = null;
+    u64 backstackLen = 0;
+    
+    str8 originalStr = str;
+    u64 pc = 0;
+
+    StrRegexMatchResult res = {.matched = false};
+
+    ArenaTemp temp = baseTempBegin(null, 0);
+    while (true)
+    {
+        StrRegexInst inst = regex.insts.data[pc];
+        
+        switch (inst.kind)
+        {
+            case STR_REGEX_INST_MATCH:
+            {
+                res.matched = true;
+                res.slice.data = originalStr.data;
+                res.slice.len = (u64)(str.data - originalStr.data);
+
+                baseTempEnd(temp);
+                return res;
+            }break;
+            case STR_REGEX_INST_JMP:
+            {
+                pc = inst.x;
+                continue;
+            }break;
+            case STR_REGEX_INST_SPLIT:
+            {
+                pc = inst.x;
+
+                StrRegexBackstackEntry *bs = arenaPushType(temp.arena, StrRegexBackstackEntry);
+                bs->pc = inst.y;
+                bs->s = str;
+
+                BaseDllNodePushLast(firstBackstack, lastBackstack, bs);
+                backstackLen++;
+                continue;
+            }break;
+            case STR_REGEX_INST_DOT:
+            {
+                if (str.len)
+                {
+                    str = Str8Skip(str, 1);
+                    pc++;
+                    continue;
+                }
+
+            }break;
+            case STR_REGEX_INST_RANGE:
+            {
+                if (str.len)
+                {
+                    u64 row = str.data[0] / 8;
+                    u8 bit = str.data[0] % 8;
+                    if (inst.set[row] & (1 << bit))
+                    {
+                        str = Str8Skip(str, 1);
+                        pc++;
+
+                        continue;
+                    }
+                }
+            }break;
+            case STR_REGEX_INST_CHAR:
+            {
+                if (str.len && str.data[0] == inst.ch)
+                {
+                    str = Str8Skip(str, 1);
+                    pc++;
+
+                    continue;
+                }
+            }break;
+            default:
+            {
+                basePrintf("Unhandled instruction in regex.\n");
+            }break;
+        }
+
+        if (backstackLen == 0)
+        {
+            baseTempEnd(temp);
+            return (StrRegexMatchResult){.matched = false};
+        }
+
+        pc = lastBackstack->pc;
+        str = lastBackstack->s;
+
+        BaseDllRemove(firstBackstack, lastBackstack, lastBackstack);
+        backstackLen--;
+    }
+
+    return res;
+}
+
+StrRegexMatchResult Str8RegexMatch(StrRegex regex, str8 str)
+{
+    if (regex.anchored)
+    {
+        return Str8RegexMatchFromStart(regex, str);
+    }
+    else
+    {
+        for (u64 i = 0; i < str.len - 1; i++)
+        {
+            str = Str8Skip(str, i);
+            StrRegexMatchResult res = Str8RegexMatchFromStart(regex, str);
+            if (res.matched)
+            {
+                return res;
+            }
+        }
+    }
+
+    return (StrRegexMatchResult){.matched = false};
+}
+
+StrRegexMatchResult Str8RegexMatchFromStr8(str8 pattern, str8 str)
+{
+    ArenaTemp temp = baseTempBegin(null, 0);
+
+    StrRegex regex = Str8RegexCompile(temp.arena, pattern);
+
+    StrRegexMatchResult res = Str8RegexMatch(regex, str);
+
+    baseTempEnd(temp);
+
+    return res;
+}
+StrRegex Str8RegexCompile(Arena *arena, str8 pattern)
+{
+    ArenaTemp temp = baseTempBegin(&arena, 1);
+
+    u64 groupStarts[STR_REGEX_MAX_GROUPS] = {0};
+    u64 groupStartsLen = 0;
+
+    StrRegex regex = {0};
+    regex.insts.data = arenaPushArray(temp.arena, StrRegexInst, 2 * pattern.len + 1);
+    u64 currAtomIdx = 0;
+
+    if (pattern.data[0] == '^')
+    {
+        regex.anchored = true;
+        pattern = Str8Skip(pattern, 1);
+    }
+
+    while(pattern.len > 0)
+    {
+        currAtomIdx = regex.insts.len;
+        switch(pattern.data[0])
+        {
+            case '[':
+            {
+                pattern = Str8Skip(pattern, 1);
+
+                StrRegexInst inst = {.kind = STR_REGEX_INST_RANGE};
+
+                bool negated = false;
+                if (pattern.data[0] == '^')
+                {
+                    negated = true;
+                    pattern = Str8Skip(pattern, 1);
+                }
+
+                while (pattern.len && pattern.data[0] != ']')
+                {
+                    u8 start = pattern.data[0];
+                    pattern = Str8Skip(pattern, 1);
+
+                    switch (pattern.data[0])
+                    {
+                        case '-':
+                        {
+                            pattern = Str8Skip(pattern, 1);
+                            u8 end = *pattern.data;
+                            if (end == '\\')
+                            {
+                                end = pattern.data[0];
+                                pattern = Str8Skip(pattern, 1);
+                            }
+
+                            for (u8 s = start; s <= end; s++)
+                            {
+                                u64 row = s / 8;
+                                inst.set[row] |= (1 << (s % 8));
+                            }
+                        }break;
+
+                        default:
+                        {
+                            if (start == '\\')
+                            {
+                                basePrintf("%c", pattern.data[0]);
+                                start = pattern.data[0];
+                                pattern = Str8Skip(pattern, 1);
+                            }
+
+                            u64 row = start / 8;
+                            inst.set[row] |= (1 << (start % 8));
+                        }break;
+                    }
+                }
+
+                if (pattern.data[0] == ']') pattern = Str8Skip(pattern, 1);
+                if (negated)
+                {
+                    for (u64 s = 0; s < BASE_ARRAY_SIZE(inst.set); s++)
+                    {
+                        inst.set[s] = ~inst.set[s];
+                    }
+                }
+                regex.insts.data[regex.insts.len++] = inst; 
+            }break;
+            case '(':
+            {
+                groupStarts[groupStartsLen++] = regex.insts.len;
+                pattern = Str8Skip(pattern, 1);
+            }break;
+            case ')':
+            {
+                currAtomIdx = groupStarts[--groupStartsLen];
+                pattern = Str8Skip(pattern, 1);
+            }break;
+            case '.':
+            {
+                regex.insts.data[regex.insts.len++] = (StrRegexInst){.kind = STR_REGEX_INST_DOT,};
+                pattern = Str8Skip(pattern, 1);
+            }break;
+            default:
+            {
+                regex.insts.data[regex.insts.len++] = (StrRegexInst){.kind = STR_REGEX_INST_CHAR, .ch = pattern.data[0]};
+                pattern = Str8Skip(pattern, 1);
+            }break;
+        }
+
+        switch (pattern.data[0])
+        {
+            case '?': // 0 or 1 times
+            {
+                // split x, y
+                // char c
+                // 
+
+                u64 instsRange = regex.insts.len - currAtomIdx;
+                memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
+
+                for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
+                {
+                    switch(regex.insts.data[j].kind)
+                    {
+                        case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
+                        case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
+                        default: break;
+                    } 
+                }
+
+                regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 1};
+                regex.insts.len += 1;
+
+                pattern = Str8Skip(pattern, 1);
+            }break;
+            case '+': // 1 or more
+            {
+                regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx, .y = regex.insts.len + 1};
+                regex.insts.len++;
+
+                pattern = Str8Skip(pattern, 1);
+            }break;
+            case '*': // 0 or more
+            {
+                // split x, y
+                // char c
+                // jmp 0
+                //
+                
+                u64 instsRange = regex.insts.len - currAtomIdx;
+                memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
+
+                for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
+                {
+                    switch(regex.insts.data[j].kind)
+                    {
+                        case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
+                        case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
+                        default: break;
+                    } 
+                }
+
+                regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 2};
+                regex.insts.len += 1;
+
+                regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_JMP, .x = currAtomIdx};
+                regex.insts.len += 1;
+
+                pattern = Str8Skip(pattern, 1);
+            }break;
+        }
+    }
+
+    regex.insts.data[regex.insts.len++] = (StrRegexInst){.kind = STR_REGEX_INST_MATCH};
+
+    StrRegex tempRegex = regex;
+    regex.insts.data = arenaPushArray(arena, StrRegexInst, tempRegex.insts.len);
+    regex.insts.len = tempRegex.insts.len;
+    BASE_MEMCPY(regex.insts.data, tempRegex.insts.data, sizeof(StrRegexInst) * tempRegex.insts.len);
+
+    baseTempEnd(temp);
+
+    return regex;
+}

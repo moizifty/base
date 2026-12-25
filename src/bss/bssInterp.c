@@ -3,7 +3,6 @@
 #include "bssInterp.h"
 #include "bssBuiltins.h"
 #include "bssScope.h"
-#include <stdbool.h>
 
 void bssInterpreterError(BssInterp *interp, BssTokPos start, BssTokPos end, char *fmt, ...)
 {
