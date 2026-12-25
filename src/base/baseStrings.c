@@ -2149,7 +2149,7 @@ StrRegex Str8RegexCompile(Arena *arena, str8 pattern)
     regex.insts.data = arenaPushArray(temp.arena, StrRegexInst, 2 * pattern.len + 1);
     u64 currAtomIdx = 0;
 
-    if (pattern.data[0] == '^')
+    if (pattern.len && pattern.data[0] == '^')
     {
         regex.anchored = true;
         pattern = Str8Skip(pattern, 1);
@@ -2244,67 +2244,95 @@ StrRegex Str8RegexCompile(Arena *arena, str8 pattern)
             }break;
         }
 
-        switch (pattern.data[0])
+        if (pattern.len)
         {
-            case '?': // 0 or 1 times
+            switch (pattern.data[0])
             {
-                // split x, y
-                // char c
-                // 
-
-                u64 instsRange = regex.insts.len - currAtomIdx;
-                memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
-
-                for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
+                case '?': // 0 or 1 times
                 {
-                    switch(regex.insts.data[j].kind)
+                    // split x, y
+                    // char c
+                    // 
+
+                    u64 instsRange = regex.insts.len - currAtomIdx;
+                    memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
+
+                    for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
                     {
-                        case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
-                        case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
-                        default: break;
-                    } 
-                }
+                        switch(regex.insts.data[j].kind)
+                        {
+                            case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
+                            case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
+                            default: break;
+                        } 
+                    }
 
-                regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 1};
-                regex.insts.len += 1;
+                    regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 1};
+                    regex.insts.len += 1;
 
-                pattern = Str8Skip(pattern, 1);
-            }break;
-            case '+': // 1 or more
-            {
-                regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx, .y = regex.insts.len + 1};
-                regex.insts.len++;
+                    pattern = Str8Skip(pattern, 1);
 
-                pattern = Str8Skip(pattern, 1);
-            }break;
-            case '*': // 0 or more
-            {
-                // split x, y
-                // char c
-                // jmp 0
-                //
-                
-                u64 instsRange = regex.insts.len - currAtomIdx;
-                memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
-
-                for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
+                    if (pattern.len && pattern.data[0] == '?')
+                    {
+                        u64 t = regex.insts.data[currAtomIdx].y;
+                        regex.insts.data[currAtomIdx].y = regex.insts.data[currAtomIdx].x;
+                        regex.insts.data[currAtomIdx].x = t;
+                        pattern = Str8Skip(pattern, 1);
+                    }
+                }break;
+                case '+': // 1 or more
                 {
-                    switch(regex.insts.data[j].kind)
+                    regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx, .y = regex.insts.len + 1};
+
+                    pattern = Str8Skip(pattern, 1);
+
+                    if (pattern.len && pattern.data[0] == '?')
                     {
-                        case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
-                        case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
-                        default: break;
-                    } 
-                }
+                        u64 t = regex.insts.data[regex.insts.len].y;
+                        regex.insts.data[regex.insts.len].y = regex.insts.data[regex.insts.len].x;
+                        regex.insts.data[regex.insts.len].x = t;
+                        pattern = Str8Skip(pattern, 1);
+                    }
 
-                regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 2};
-                regex.insts.len += 1;
+                    regex.insts.len++;
+                }break;
+                case '*': // 0 or more
+                {
+                    // split x, y
+                    // char c
+                    // jmp 0
+                    //
+                    
+                    u64 instsRange = regex.insts.len - currAtomIdx;
+                    memmove(regex.insts.data + currAtomIdx + 1, regex.insts.data + currAtomIdx, instsRange * sizeof(StrRegexInst));
 
-                regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_JMP, .x = currAtomIdx};
-                regex.insts.len += 1;
+                    for (u64 j = currAtomIdx + 1; j <= currAtomIdx + instsRange; j++)
+                    {
+                        switch(regex.insts.data[j].kind)
+                        {
+                            case STR_REGEX_INST_JMP: regex.insts.data[j].x++; break;
+                            case STR_REGEX_INST_SPLIT: regex.insts.data[j].x++; regex.insts.data[j].y++; break;
+                            default: break;
+                        } 
+                    }
 
-                pattern = Str8Skip(pattern, 1);
-            }break;
+                    regex.insts.data[currAtomIdx] = (StrRegexInst){.kind = STR_REGEX_INST_SPLIT, .x = currAtomIdx + 1, .y = currAtomIdx + instsRange + 2};
+                    regex.insts.len += 1;
+
+                    regex.insts.data[regex.insts.len] = (StrRegexInst){.kind = STR_REGEX_INST_JMP, .x = currAtomIdx};
+                    regex.insts.len += 1;
+
+                    pattern = Str8Skip(pattern, 1);
+
+                    if (pattern.len && pattern.data[0] == '?')
+                    {
+                        u64 t = regex.insts.data[currAtomIdx].y;
+                        regex.insts.data[currAtomIdx].y = regex.insts.data[currAtomIdx].x;
+                        regex.insts.data[currAtomIdx].x = t;
+                        pattern = Str8Skip(pattern, 1);
+                    }
+                }break;
+            }
         }
     }
 
